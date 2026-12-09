@@ -8,4 +8,4 @@
 | B02 | audit-log | MERGED | [#12](https://github.com/Demonad112/silver-system-dashy/pull/12) | [B02-audit-log.md](B02-audit-log.md) |
 | B04 | platform | MERGED | [#13](https://github.com/Demonad112/silver-system-dashy/pull/13) | [B04-platform.md](B04-platform.md) |
 | B06a | board-ui | MERGED | [#14](https://github.com/Demonad112/silver-system-dashy/pull/14) | [B06-board-ui.md](B06-board-ui.md) |
-| B06b | board-ui | MERGED | [#PR](https://github.com/Demonad112/silver-system-dashy/pulls) | [B06-board-ui.md](B06-board-ui.md) |
+| B06b | board-ui | MERGED | [#16](https://github.com/Demonad112/silver-system-dashy/pull/16) | [B06-board-ui.md](B06-board-ui.md) |
