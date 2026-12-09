@@ -42,8 +42,11 @@ Test-ServicePrincipalAuthorization -Identity <application-id> -Resource <your ow
 Role changes can take up to 2 hours to apply (cache). A 403 from `doctor mail --online` in that window is expected.
 
 ## 5. Board configuration (on the Windows machine)
-1. Store the secret (never in a file): `cmdkey /generic:Board/mail-graph-client-secret /user:board /pass` and paste the
-   secret when prompted. (Credential Manager target names are `Board/<name>`; check `CredentialManagerSecretStore` if this changes.)
+1. Store the secret (never in a file). Paste the helper functions from `key-backup-restore.md`, then run
+   `Set-BoardSecret mail-graph-client-secret ([Net.NetworkCredential]::new('', (Read-Host 'Client secret' -AsSecureString)).Password)`
+   and paste the secret at the prompt. Do not use `cmdkey`: it stores the value as UTF-16, but the board reads UTF-8,
+   so the token request would fail with `invalid_client`. Credential Manager target names are `Board/<name>`; check
+   `CredentialManagerSecretStore` if that changes.
 2. Copy `config/mail.example.yaml` to `config/mail.yaml` and fill `tenant_id`, `client_id`, `mailbox` (and `folder` if not `inbox`).
 3. Copy `config/network.yaml` into your config directory if it is not already there, and set `m365-graph` to `enabled: true`.
 4. `board-cli doctor mail` (offline checks), then `board-cli doctor mail --online` (token + folder item count).

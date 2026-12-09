@@ -1,0 +1,32 @@
+# Handoff: B06d-ops-hygiene
+
+- **Batch:** B06d ops hygiene: the remaining two items from the B05/B06b review
+- **PR:** see `docs/HANDOFF/INDEX.md`
+- **Merged commit:** pending
+- **Date:** 2026-12-09
+
+## What shipped
+- `Directory.Packages.props`: central package management. All 15 packages are now pinned in one file and no csproj carries a version; no version changed. The CI cache key covers the new file (D120).
+- `docs/runbooks/key-backup-restore.md`: what each `Board/*` key protects, what is lost without it (the sender-hash key fails silently), and PowerShell helpers to back up to a password manager and restore before first start, with fingerprints to check (D121).
+- `docs/runbooks/m365-collector-setup.md`: the client secret is stored with `Set-BoardSecret`, not `cmdkey`, because of the UTF-16 vs UTF-8 mismatch (D122).
+
+## Public surface for later batches
+- New packages go in `Directory.Packages.props` as a `PackageVersion`; the csproj adds a `PackageReference` with no `Version`.
+- `Set-BoardSecret` / `Get-BoardSecret` in the runbook are the documented way to put values into the secret store by hand.
+
+## Decisions made
+D120, D121, D122.
+
+## Deviations from plan
+- B14's backup/restore is pulled forward as documentation only. There is no in-app export (D121).
+
+## Known gaps / follow-ups
+- The runbook's PowerShell has not been run on Windows (A-006).
+- `CredentialManagerSecretStore` could detect a UTF-16 blob written by cmdkey and fail with a clear message instead of returning a garbled value.
+
+## Addy actions added
+A-006: back up the board's keys.
+
+## How to verify
+- `ci` green: restore, build and test use the central versions, and the vulnerable-package check still lists every package.
+- `grep -rn 'Version=' --include=*.csproj .` finds no `PackageReference` with a version.
