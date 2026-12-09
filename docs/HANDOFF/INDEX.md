@@ -4,3 +4,4 @@
 |---|---|---|---|---|
 | B00 | bootstrap | MERGED | [#1](https://github.com/Demonad112/silver-system-dashy/pull/1) | [B00-bootstrap.md](B00-bootstrap.md) |
 | B01 | core-store | MERGED | [#10](https://github.com/Demonad112/silver-system-dashy/pull/10) | [B01-core-store.md](B01-core-store.md) |
+| B02 | audit-log | MERGED | [#12](https://github.com/Demonad112/silver-system-dashy/pull/12) | [B02-audit-log.md](B02-audit-log.md) |
