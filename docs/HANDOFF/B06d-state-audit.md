@@ -1,6 +1,6 @@
 # B06d: State and audit batch
 
-Branch `batch/B06d-state-audit`. Decisions D120-D123. Closes REMAINING-WORK items 4-6 and the three INBOX items they came from.
+Branch `batch/B06d-state-audit`, PR [#27](https://github.com/Demonad112/silver-system-dashy/pull/27). Decisions D120-D123. Closes REMAINING-WORK items 4-6 and the three INBOX items they came from.
 
 ## Done
 
@@ -29,7 +29,7 @@ Branch `batch/B06d-state-audit`. Decisions D120-D123. Closes REMAINING-WORK item
 - `dotnet format --verify-no-changes`: not yet run.
 
 ## Open
-1. Diagnose the 2 e2e timeouts. First check: do they fail on `main` locally too (env) or only here (the new `/unmatched` paths in the loopback test, or the count link changing tab order in the keyboard test)? Fix at the root cause; never relax the test.
+1. Diagnose the e2e timeouts. Evidence so far: `Keyboard_reaches_every_view_client_palette_and_snooze` also failed in Windows CI on Dependabot #21 (head 3f39a0a, a TestHost-only bump) waiting for navigation to `/timeline`, and passed on #25, so it is likely a pre-existing flake on main, not B06d. Locally, an isolated rerun passed the loopback test and failed the keyboard test waiting for `main a.name`. Still check: do they fail on `main` locally too (env) or only here (the new `/unmatched` paths in the loopback test, or the count link changing tab order in the keyboard test)? Fix at the root cause; never relax the test.
 2. Run `dotnet format Board.sln --verify-no-changes`.
 3. Rebase on origin/main after C02 (#25) merges; conflicts in DECISIONS/INDEX/REMAINING-WORK: keep both.
 4. Mark PR ready, squash-merge when `ci` is green; update the INDEX row to MERGED with the PR link.
