@@ -1,0 +1,14 @@
+# Mail collector settings. Copy to config/mail.yaml (git-ignored). Unknown fields fail the load and turn mail off.
+# The Graph client secret is NOT here: it lives in Credential Manager as "mail-graph-client-secret".
+# Setup steps: docs/runbooks/m365-collector-setup.md. Check with: board-cli doctor mail --online
+version: 1
+mode: off                 # off | graph | eml
+interval_minutes: 5       # 1-1440
+initial_window_days: 30   # first sync reads this far back (1-365)
+graph:
+  tenant_id: 00000000-0000-0000-0000-000000000000   # Directory (tenant) ID or yourtenant.onmicrosoft.com
+  client_id: 00000000-0000-0000-0000-000000000000   # Application (client) ID of the Board collector app
+  mailbox: board-collector@msp.example              # the collector mailbox only
+  folder: inbox                                     # well-known name or a folder id
+# eml:
+#   folder: C:\Board\mail-drop   # .eml fallback (mode: eml); relative paths resolve against this config directory

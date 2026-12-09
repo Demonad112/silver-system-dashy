@@ -1,0 +1,13 @@
+Received: from relay.synthetic.example (relay.synthetic.example [192.0.2.10])
+ by collector.synthetic.example with SMTP;
+ Mon, 30 Nov 2026 15:00:00 +0000
+From: Vendor News <news@vendor-news.example>
+To: collector@msp.example
+Subject: Monthly digest: 20% off
+Date: Mon, 30 Nov 2026 10:00:00 EST
+Message-ID: <m004.synthetic@vendor-news.example>
+MIME-Version: 1.0
+Content-Type: text/plain; charset=utf-8
+
+zx-body-canary-04 unsubscribe here
+Subject: zx-body-canary-fake-header
