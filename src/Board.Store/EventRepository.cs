@@ -165,6 +165,25 @@ public sealed class EventRepository
         return list;
     }
 
+    /// <summary>
+    /// Every event assigned to a client since <paramref name="since"/>, newest first, in one query (board refresh).
+    /// Unassigned events (null client) are left out, as with <see cref="ListByClientAsync"/>.
+    /// </summary>
+    public async Task<IReadOnlyList<Event>> ListAssignedSinceAsync(DateTimeOffset since, CancellationToken ct)
+    {
+        await using var conn = await _factory.OpenAsync(ct).ConfigureAwait(false);
+        await using var cmd = BoardStore.Cmd(conn, null, Select + " WHERE occurred_at >= $since AND client_id IS NOT NULL ORDER BY occurred_at DESC;");
+        cmd.Parameters.AddWithValue("$since", BoardStore.ToMs(since));
+        var list = new List<Event>();
+        await using var r = await cmd.ExecuteReaderAsync(ct).ConfigureAwait(false);
+        while (await r.ReadAsync(ct).ConfigureAwait(false))
+        {
+            list.Add(Map(r));
+        }
+
+        return list;
+    }
+
     /// <summary>Per-client aggregates since <paramref name="since"/>; metadata only, never decrypts subjects.</summary>
     public async Task<IReadOnlyList<RankedInput>> RankedInputsAsync(DateTimeOffset since, CancellationToken ct)
     {

@@ -105,7 +105,7 @@ public static class Program
         }
 
         await using var host = await BoardUi.StartAsync(provider, ui, ct).ConfigureAwait(false);
-        Console.WriteLine($"{BoardInfo.ProductName} listening on {host.LaunchUri}");
+        Console.WriteLine($"{BoardInfo.ProductName} listening on {host.BaseUri}");
 
         if (args.Contains("--check"))
         {
@@ -114,9 +114,12 @@ public static class Program
 
         if (!ui.NoOpen)
         {
-            var opened = AppWindow.Open(host.LaunchUri, ui, paths.DataDirectory, Console.Error);
+            var opened = AppWindow.Open(host.IssueLaunchUri(), ui, paths.DataDirectory, Console.Error);
             Console.WriteLine($"Opened in the {opened}.");
         }
+
+        // Single-use: lets the owner reopen the board once after closing the window, without the session token in any URL.
+        Console.WriteLine($"Reopen link (works once): {host.IssueLaunchUri()}");
 
         try
         {

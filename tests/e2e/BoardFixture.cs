@@ -72,7 +72,7 @@ public sealed class BoardFixture : IAsyncLifetime
                 }
             }
         };
-        await page.GotoAsync(Host.LaunchUri.ToString());
+        await page.GotoAsync(Host.IssueLaunchUri().ToString());
         return (context, page, requests, csp);
     }
 
