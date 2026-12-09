@@ -33,7 +33,7 @@ jobs:
       - name: Test with coverage
         run: dotnet test --no-build -c Release --collect:"XPlat Code Coverage" --results-directory coverage
       - name: Upload coverage
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: coverage-cobertura
           path: coverage/**/coverage.cobertura.xml
@@ -65,7 +65,7 @@ jobs:
         run: |
           ./out/board.exe --version
           ./out/board.exe --version | grep -E '^board [0-9]+\.[0-9]+\.[0-9]+'
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: board-win-x64
           path: out/board.exe
