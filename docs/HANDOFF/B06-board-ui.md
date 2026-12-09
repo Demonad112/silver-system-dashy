@@ -1,7 +1,7 @@
 # Handoff: B06-board-ui
 
 - **Batch:** B06 Board UI v1 (this PR is **B06a**; B06b follows in the same thread)
-- **PR:** B06a: see INDEX
+- **PR:** B06a https://github.com/Demonad112/silver-system-dashy/pull/14
 - **Merged commit:** squash of the B06a PR
 - **Date:** 2026-12-09
 
