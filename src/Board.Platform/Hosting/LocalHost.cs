@@ -22,6 +22,12 @@ public sealed record LocalHostOptions
     public string? SessionToken { get; init; }
 
     public ILoggerProvider? LoggerProvider { get; init; }
+
+    /// <summary>
+    /// Optional: while locked, an authenticated request is offered here first (the UI serves its lock page
+    /// and assets). Return true when handled; false falls through to the plain 423.
+    /// </summary>
+    public Func<HttpContext, Task<bool>>? LockedHandler { get; init; }
 }
 
 /// <summary>
@@ -65,7 +71,7 @@ public sealed class LocalHost : IAsyncDisposable
         CancellationToken ct)
     {
         var token = options.SessionToken ?? Convert.ToBase64String(RandomNumberGenerator.GetBytes(32)).Replace('+', '-').Replace('/', '_').TrimEnd('=');
-        var guard = new Guard(token, sessionLock);
+        var guard = new Guard(token, sessionLock, options.LockedHandler);
         var builder = WebApplication.CreateSlimBuilder();
         builder.Logging.ClearProviders();
         if (options.LoggerProvider is not null)
@@ -118,9 +124,11 @@ public sealed class LocalHost : IAsyncDisposable
     {
         private readonly byte[] _tokenHash;
         private readonly SessionLock _lock;
+        private readonly Func<HttpContext, Task<bool>>? _lockedHandler;
 
-        public Guard(string token, SessionLock sessionLock)
+        public Guard(string token, SessionLock sessionLock, Func<HttpContext, Task<bool>>? lockedHandler)
         {
+            _lockedHandler = lockedHandler;
             Token = token;
             _tokenHash = SHA256.HashData(Encoding.UTF8.GetBytes(token));
             _lock = sessionLock;
@@ -173,6 +181,11 @@ public sealed class LocalHost : IAsyncDisposable
 
             if (_lock.IsLocked && !(HttpMethods.IsPost(request.Method) && request.Path == UnlockPath))
             {
+                if (_lockedHandler is not null && await _lockedHandler(ctx).ConfigureAwait(false))
+                {
+                    return;
+                }
+
                 await DenyAsync(ctx, StatusCodes.Status423Locked).ConfigureAwait(false);
                 return;
             }

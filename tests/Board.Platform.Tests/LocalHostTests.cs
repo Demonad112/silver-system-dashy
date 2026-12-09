@@ -2,6 +2,7 @@ using System.Net;
 using System.Net.NetworkInformation;
 using System.Net.Sockets;
 using Board.Platform.Hosting;
+using Microsoft.AspNetCore.Http;
 
 namespace Board.Platform.Tests;
 
@@ -244,6 +245,48 @@ public sealed class LocalHostTests
         Assert.Throws<AggregateException>(sessionLock.Lock);
         Assert.True(sessionLock.IsLocked);
         Assert.Equal(1, good.Cleared);
+    }
+
+    [Fact]
+    public async Task Locked_handler_can_serve_a_lock_page_but_never_bypasses_the_token()
+    {
+        var env = await Env.CreateAsync();
+        using var _e = env;
+        var sessionLock = new SessionLock([]);
+        var options = new LocalHostOptions
+        {
+            LockedHandler = async ctx =>
+            {
+                if (ctx.Request.Path != "/")
+                {
+                    return false;
+                }
+
+                ctx.Response.StatusCode = 423;
+                await ctx.Response.WriteAsync("lock page");
+                return true;
+            },
+        };
+        await using var host = await LocalHost.StartAsync(options, sessionLock, env.Audit, null, CancellationToken.None);
+        using var client = NewClient();
+        sessionLock.Lock();
+
+        using (var page = await client.SendAsync(Req(host, HttpMethod.Get, "/", host.Token)))
+        {
+            Assert.Equal((HttpStatusCode)423, page.StatusCode);
+            Assert.Equal("lock page", await page.Content.ReadAsStringAsync());
+        }
+
+        using (var other = await client.SendAsync(Req(host, HttpMethod.Get, LocalHost.PingPath, host.Token)))
+        {
+            Assert.Equal((HttpStatusCode)423, other.StatusCode);
+            Assert.Equal("denied", await other.Content.ReadAsStringAsync());
+        }
+
+        using (var noToken = await client.SendAsync(Req(host, HttpMethod.Get, "/")))
+        {
+            Assert.Equal(HttpStatusCode.Unauthorized, noToken.StatusCode);
+        }
     }
 
     private sealed class ThrowingCache : IClearableCache

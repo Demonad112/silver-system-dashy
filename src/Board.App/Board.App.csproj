@@ -9,5 +9,10 @@
     <ProjectReference Include="..\Board.Core\Board.Core.csproj" />
     <ProjectReference Include="..\Board.Platform\Board.Platform.csproj" />
     <ProjectReference Include="..\Board.Collectors.Mail\Board.Collectors.Mail.csproj" />
+    <ProjectReference Include="..\Board.Shell\Board.Shell.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- Live mode classifies stored events with the default rules; ship them beside board.exe (RulesLocator looks there first). -->
+    <None Include="..\..\rules\default\*.yaml" Link="rules\default\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" ExcludeFromSingleFile="true" />
   </ItemGroup>
 </Project>
