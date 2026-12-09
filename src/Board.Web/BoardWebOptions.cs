@@ -28,4 +28,10 @@ public sealed class BoardWebOptions
 
     /// <summary>Most rows shown on the unmatched-mail list.</summary>
     public int UnmatchedLimit { get; set; } = 200;
+
+    /// <summary>How far back the calls page reaches (B07).</summary>
+    public TimeSpan CallsWindow { get; set; } = TimeSpan.FromDays(14);
+
+    /// <summary>Most rows shown on the calls page.</summary>
+    public int CallsLimit { get; set; } = 200;
 }

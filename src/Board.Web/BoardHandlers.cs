@@ -15,6 +15,7 @@ public sealed class BoardHandlers(
     ISnoozeStore snoozes,
     INoteStore notes,
     IUnmatchedMailSource unmatched,
+    ICallLog calls,
     IBoardLock lockState,
     IAuditLog audit,
     IExposureBudgetSource exposure,
@@ -128,6 +129,97 @@ public sealed class BoardHandlers(
 
         return BoardWebEndpoints.Page(pages.Page(Chrome("Unmatched mail", "", data), pages.UnmatchedSubjectBody(item, subject)));
     }
+
+    /// <summary>Recent calls with their time status (B07). Numbers appear as last-4 hints only.</summary>
+    public async Task<IResult> CallsAsync(HttpContext ctx)
+    {
+        ArgumentNullException.ThrowIfNull(ctx);
+        if (lockState.IsLocked)
+        {
+            return Locked();
+        }
+
+        var ct = ctx.RequestAborted;
+        var data = await cache.GetAsync(ct).ConfigureAwait(false);
+        var items = await calls.RecentAsync(clock.GetUtcNow() - opts.CallsWindow, opts.CallsLimit, ct).ConfigureAwait(false);
+        var savedId = ctx.Request.Query["saved"].ToString();
+        var saved = savedId.Length == 0 ? null : items.FirstOrDefault(c => string.Equals(c.EventId, savedId, StringComparison.Ordinal));
+        await audit.AppendViewAsync(new AuditRecord("view", "board:calls", $"items={items.Count}"), ct).ConfigureAwait(false);
+        return BoardWebEndpoints.Page(pages.Page(Chrome("Calls", "", data), pages.CallsBody(items, data.Clients, saved)));
+    }
+
+    /// <summary>The quick-log form. The hidden start time is the server's clock when the form opened; it times the call.</summary>
+    public async Task<IResult> NewCallAsync(HttpContext ctx, string? error)
+    {
+        ArgumentNullException.ThrowIfNull(ctx);
+        if (lockState.IsLocked)
+        {
+            return Locked();
+        }
+
+        var ct = ctx.RequestAborted;
+        var data = await cache.GetAsync(ct).ConfigureAwait(false);
+        await audit.AppendViewAsync(new AuditRecord("view", "board:calls.new"), ct).ConfigureAwait(false);
+        var now = clock.GetUtcNow();
+        var started = error is not null && ParseStarted(ctx) is { } t && t <= now && now - t <= QuickLog.MaxOpen ? t : now;
+        return BoardWebEndpoints.Page(
+            pages.Page(Chrome("Log a call", "", data), pages.QuickLogBody(data.Clients, started, error)),
+            error is null ? StatusCodes.Status200OK : StatusCodes.Status400BadRequest);
+    }
+
+    /// <summary>Saves a quick-logged call: audit first (fail closed), then event + call + draft time entry together.</summary>
+    public async Task<IResult> LogCallAsync(HttpContext ctx)
+    {
+        ArgumentNullException.ThrowIfNull(ctx);
+        if (lockState.IsLocked)
+        {
+            return Locked();
+        }
+
+        if (!ctx.Request.HasFormContentType)
+        {
+            return Results.StatusCode(StatusCodes.Status415UnsupportedMediaType);
+        }
+
+        var ct = ctx.RequestAborted;
+        var data = await cache.GetAsync(ct).ConfigureAwait(false);
+        var form = await ctx.Request.ReadFormAsync(ct).ConfigureAwait(false);
+        QuickLogEntry entry;
+        try
+        {
+            entry = QuickLog.Parse(form, clock.GetUtcNow(), data.Clients);
+        }
+        catch (BoardInputException ex)
+        {
+            ctx.Items[StartedKey] = form["started"].ToString();
+            return await NewCallAsync(ctx, ex.Message).ConfigureAwait(false);
+        }
+
+        try
+        {
+            await audit.AppendAsync(
+                new AuditRecord(
+                    "call.log",
+                    entry.ClientId is null ? "call:unmatched" : $"client:{entry.ClientId}",
+                    string.Create(System.Globalization.CultureInfo.InvariantCulture, $"direction={entry.Direction.ToString().ToLowerInvariant()};minutes={entry.Minutes};number={(entry.Number is null ? 0 : 1)};summary_len={entry.Summary.Length}")),
+                ct).ConfigureAwait(false);
+        }
+        catch (AuditWriteException)
+        {
+            return BoardWebEndpoints.Page(
+                pages.Page(Chrome("Audit unavailable", "", data), BoardPages.ErrorBody("The audit log could not record this call, so it was not saved.")),
+                StatusCodes.Status503ServiceUnavailable);
+        }
+
+        var logged = await calls.LogAsync(entry, ct).ConfigureAwait(false);
+        await cache.InvalidateAsync(ct).ConfigureAwait(false);
+        return Results.Redirect($"/calls?saved={Uri.EscapeDataString(logged.EventId)}", permanent: false, preserveMethod: false);
+    }
+
+    private const string StartedKey = "board.calls.started";
+
+    private static DateTimeOffset? ParseStarted(HttpContext ctx) =>
+        ctx.Items[StartedKey] is string s && DateTimeOffset.TryParse(s, System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.AssumeUniversal, out var t) ? t : null;
 
     public async Task<IResult> ClientAsync(HttpContext ctx, string id, string? error)
     {

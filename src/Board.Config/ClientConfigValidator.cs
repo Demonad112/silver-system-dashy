@@ -12,7 +12,7 @@ public static partial class ClientConfigValidator
 {
     private static readonly HashSet<string> AllowedKeys = new(StringComparer.Ordinal)
     {
-        "id", "name", "tier", "mode", "vip", "domains", "vip_senders", "device_aliases", "datto_site", "cw_company", "keywords",
+        "id", "name", "tier", "mode", "vip", "domains", "vip_senders", "device_aliases", "datto_site", "cw_company", "keywords", "phones",
     };
 
     private static readonly string[] SecretKeyHints = ["password", "passwd", "secret", "token", "apikey", "api_key", "private_key", "credential"];
@@ -102,6 +102,7 @@ public static partial class ClientConfigValidator
         CheckList("vip_senders", dto.VipSenders, EmailPattern(), "Must be an email address.", issues);
         CheckList("device_aliases", dto.DeviceAliases, null, null, issues);
         CheckList("keywords", dto.Keywords, null, null, issues);
+        CheckList("phones", dto.Phones, PhonePattern(), "Must be a phone number: digits with optional +, spaces, dots, dashes or brackets (7-15 digits).", issues);
 
         if (issues.Count > 0)
         {
@@ -119,7 +120,8 @@ public static partial class ClientConfigValidator
             Clean(dto.DeviceAliases),
             string.IsNullOrWhiteSpace(dto.DattoSite) ? null : dto.DattoSite.Trim(),
             string.IsNullOrWhiteSpace(dto.CwCompany) ? null : dto.CwCompany.Trim(),
-            Clean(dto.Keywords));
+            Clean(dto.Keywords),
+            Clean(dto.Phones));
     }
 
     private static void CheckList(string path, List<string>? items, Regex? pattern, string? message, List<ConfigIssue> issues)
@@ -202,4 +204,8 @@ public static partial class ClientConfigValidator
 
     [GeneratedRegex(@"^[^@\s]+@([a-z0-9-]+\.)+[a-z]{2,}$", RegexOptions.IgnoreCase)]
     private static partial Regex EmailPattern();
+
+    // 7-15 digits (E.164 max) with optional leading + and common separators.
+    [GeneratedRegex(@"^\+?(?:[\s().-]*\d){7,15}[\s().-]*$")]
+    private static partial Regex PhonePattern();
 }

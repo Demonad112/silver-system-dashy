@@ -41,6 +41,13 @@ public static class BoardUi
             services.AddPersistedBoardState(runtime.Store);
             services.AddSingleton<IUnmatchedMailSource>(new StoreUnmatchedMailSource(runtime.Store));
 
+            // B07: quick-logged calls and their draft time entries go to the encrypted store (demo keeps them in memory).
+            services.AddSingleton<ICallLog>(sp => new StoreCallLog(
+                runtime.Store,
+                sp.GetRequiredService<Board.Collectors.Calls.CallEventFactory>(),
+                sp.GetRequiredService<Board.Collectors.Calls.CallsSettings>(),
+                sp.GetRequiredService<TimeProvider>()));
+
             // B05 wire-up: real events from the store, and every ingest refreshes the board.
             var rules = RulesLocator.Find(options.RulesDirectory);
             services.AddSingleton<IBoardDataSource>(sp => new StoreBoardDataSource(

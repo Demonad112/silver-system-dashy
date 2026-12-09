@@ -1,5 +1,5 @@
 // Board keyboard map. No inline handlers: CSP allows scripts from this origin only.
-// j/k move, Enter opens (native on the focused link), / palette, 1/2/3 views, l lock.
+// j/k move, Enter opens (native on the focused link), / palette, 1/2/3 views, c log a call, l lock.
 // "a" is reserved for approvals (B10).
 (function () {
   "use strict";
@@ -73,6 +73,11 @@
         if (link) { e.preventDefault(); window.location.assign(link.getAttribute("href")); }
         break;
       }
+      case "c": {
+        var log = document.querySelector("a.log-call");
+        if (log) { e.preventDefault(); window.location.assign(log.getAttribute("href")); }
+        break;
+      }
       case "l": {
         var lock = document.querySelector(".lock-form");
         if (lock) { e.preventDefault(); lock.requestSubmit(); }
@@ -94,4 +99,22 @@
     fetch(form.getAttribute("action"), { method: "POST", credentials: "same-origin" })
       .then(function (r) { if (r.ok) { window.location.assign("/"); } });
   });
+})();
+
+// Quick-log timer (B07): shows time since the form opened. The server times the call from the hidden start field,
+// so this display is a convenience and the form works without script.
+(function () {
+  "use strict";
+  var el = document.getElementById("call-timer");
+  if (!el) { return; }
+  var started = Date.parse(el.getAttribute("data-started"));
+  if (isNaN(started)) { return; }
+  function tick() {
+    var s = Math.max(0, Math.floor((Date.now() - started) / 1000));
+    var m = Math.floor(s / 60);
+    var r = s % 60;
+    el.textContent = m + ":" + (r < 10 ? "0" : "") + r;
+  }
+  tick();
+  window.setInterval(tick, 1000);
 })();

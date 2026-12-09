@@ -25,6 +25,14 @@ public sealed class EventRepository
 
         await using var conn = await _factory.OpenAsync(ct).ConfigureAwait(false);
         await using var tx = (SqliteTransaction)await conn.BeginTransactionAsync(ct).ConfigureAwait(false);
+        await UpsertInAsync(conn, tx, events, ct).ConfigureAwait(false);
+        await tx.CommitAsync(ct).ConfigureAwait(false);
+        return events.Count;
+    }
+
+    /// <summary>Upserts inside a caller's transaction (B07: a quick-logged call and its draft commit together).</summary>
+    internal async Task UpsertInAsync(SqliteConnection conn, SqliteTransaction tx, IReadOnlyList<Event> events, CancellationToken ct)
+    {
         await using var cmd = BoardStore.Cmd(conn, tx, """
             INSERT INTO events (id, occurred_at, source, kind, client_id, device_key, subject_ct, pointer_scheme, pointer_id, sender_hash, urgency_hint, ingested_at)
             VALUES ($id, $at, $source, $kind, $client, $device, $subject, $scheme, $pid, $sender, $urgency, $ingested)
@@ -78,9 +86,6 @@ public sealed class EventRepository
         {
             await RecomputeBucketAsync(conn, tx, clientId, bucket, ct).ConfigureAwait(false);
         }
-
-        await tx.CommitAsync(ct).ConfigureAwait(false);
-        return events.Count;
     }
 
     /// <summary>Rebuilds the whole rollup from events (bulk loads, repair).</summary>

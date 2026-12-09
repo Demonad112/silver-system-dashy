@@ -1,0 +1,8 @@
+Date,Time,Number,Duration,Call Type,Location
+12/01/2026,08:00 AM,4035550100,12:34,Outgoing,Calgary AB
+12/01/2026,08:45 AM,+14035550101,5:12,Incoming,Calgary AB
+not a date,,4035550100,1:00,Outgoing,Calgary AB
+12/01/2026,09:35 AM,587.555.0150,21:00,Outgoing,Calgary AB
+12/01/2026,10:10 AM,4035550199,0:45,Incoming,Calgary AB
+12/02/2026,08:00 AM,4035550100,30:00,Incoming,Calgary AB
+12/02/2026,09:00 AM,+14035550101,0:30,Outgoing,Calgary AB
