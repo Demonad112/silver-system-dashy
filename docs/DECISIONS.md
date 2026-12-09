@@ -135,6 +135,23 @@ IDs D100-D119 are reserved for B05 so parallel B06/B07 additions never collide.
 | D115 | 2026-12-09 | C01 | Chore work ran on the session branch `claude/practical-cannon-8ocion` instead of `batch/BNN-slug` | The cloud session can push only to its assigned branch | Next batch thread with a free branch choice |
 | D116 | 2026-12-09 | C01 | Dependabot PR #22 (System.Management 10 -> 11.0.1) is left open for Addy, not merged | 11.x is the .NET 11 package train; the app targets .NET 10 LTS (D1). Recommend a dependabot `ignore` for semver-major on runtime-aligned packages | Moving the app to .NET 11 |
 
+## C02 decisions (chore: Dependabot triage)
+
+| ID | Date | Batch | Choice | Reason | Revisit when |
+|---|---|---|---|---|---|
+| D117 | 2026-12-09 | C02 | `.github/dependabot.yml` ignores semver-major updates for runtime-aligned packages (`System.*`, `Microsoft.Extensions.*`, `Microsoft.AspNetCore.*`, `Microsoft.Data.Sqlite*`). Dependabot PR #22 (System.Management 11.0.1) closed with that reason (supersedes D116's "hold") | Those majors track the .NET release train; the app targets .NET 10 LTS (D1). Minor/patch (servicing) updates still arrive | Moving the app to .NET 11 or later: drop the `ignore` block in the same PR |
+| D118 | 2026-12-09 | C02 | NuGet groups: `test-tooling` (xunit*, Microsoft.NET.Test.Sdk, coverlet*, FsCheck*, Verify*, Microsoft.Playwright*, Deque.AxeCore*, any update type) listed first, then `minor-and-patch` (`*`, minor+patch only). Majors of non-runtime packages (e.g. YamlDotNet, SQLitePCLRaw) still open one PR each. Actions stay in one `actions` group | Dependabot assigns a dependency to the first matching group; majors deserve their own review | `Directory.Packages.props` lands (central versions) |
+| D119 | 2026-12-09 | C02 | Decision numbering after B05's reserved D100-D119 block: chores and batches started after C02 take the next free ID in order (B06d from D120, B07 from D130, B08 from D140), each batch in its own section | C01/C02 already used the tail of the B05 block; per-batch blocks of 10 avoid collisions between the two lanes | Never |
+
+## B06d decisions (state and audit batch)
+
+| ID | Date | Batch | Choice | Reason | Revisit when |
+|---|---|---|---|---|---|
+| D120 | 2026-12-09 | B06d | Migration `0002_b01_snoozes_notes.sql` (next free number in the B01 range): `snoozes(client_id PK, until_at, reason_ct, created_at)` and `notes(id PK, client_id, at, text_ct)`. Note text and snooze reason are AES-256-GCM like subjects, via a shared `FieldProtector` with its own HKDF info (`board.note.v1`); associated data binds each value to its row (`note|<id>|<client>`, `snooze|<client>`) so a copied ciphertext fails to decrypt | Same protection as subjects; a snooze reason is free text too | Notes need search |
+| D121 | 2026-12-09 | B06d | Live mode registers store-backed `ISnoozeStore`/`INoteStore` (`Board.Shell.PersistedBoardState`); demo mode keeps the in-memory stores. Audit-before-apply is unchanged: a failed audit returns 503 and writes nothing | Demo data must never reach the real store | Never |
+| D122 | 2026-12-09 | B06d | `board-cli audit verify|anchor` reads `audit-key`/`audit-hmac-key` from the same `ISecretStore` as `BoardRuntime` (Credential Manager on Windows) through a read-only `ExistingSecretKeyProvider`; it never creates keys or the database (exit 2 with the fix). DPAPI key-file support is dropped: B04 moved the runtime to Credential Manager before any release, so no shipped data uses key files. `DpapiKeyProvider` stays in Board.Core, unused | One key source; a CLI that silently minted keys would "verify" an empty log | A pre-B04 log turns up |
+| D123 | 2026-12-09 | B06d | "Unmatched mail" = stored `Source.Mail` events with no client in the last 30 days (`BoardWebOptions.UnmatchedWindow`). Board shows the count linked to `/unmatched` (pointer + receive time, newest first, max 200, audited `view board:unmatched`). A subject is shown only at `/unmatched/{id}` after a fail-closed `view mail.subject event=<id>` entry (503 if the audit write fails), like D108. Demo mode serves three synthetic items | Make a missing client domain visible without exposing subjects in a list | Bulk assign-to-client |
+
 ## C03 decisions (chore: ops hygiene)
 
 | ID | Date | Batch | Choice | Reason | Revisit when |

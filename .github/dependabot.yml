@@ -4,16 +4,36 @@ updates:
     directory: "/"
     schedule:
       interval: weekly
+    # Runtime-aligned packages track the .NET release train. The app targets .NET 10 LTS (D1),
+    # so a new major (e.g. 11.x) means a runtime move, not a routine bump (D116, D117).
+    ignore:
+      - dependency-name: "System.*"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "Microsoft.Extensions.*"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "Microsoft.AspNetCore.*"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "Microsoft.Data.Sqlite*"
+        update-types: ["version-update:semver-major"]
+    # First matching group wins, so test tooling is listed before the catch-all (D118).
     groups:
       # One PR per week for the test toolchain, so all test projects move together.
       test-tooling:
         patterns:
           - "xunit*"
           - "Microsoft.NET.Test.Sdk"
-          - "coverlet.*"
-          - "Verify.*"
-          - "Microsoft.Playwright"
-          - "Deque.AxeCore.*"
+          - "coverlet*"
+          - "FsCheck*"
+          - "Verify*"
+          - "Microsoft.Playwright*"
+          - "Deque.AxeCore*"
+      # Everything else that is a minor or patch bump; majors still arrive one PR each.
+      minor-and-patch:
+        patterns:
+          - "*"
+        update-types:
+          - "minor"
+          - "patch"
   - package-ecosystem: github-actions
     directory: "/"
     schedule:

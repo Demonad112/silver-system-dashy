@@ -22,4 +22,10 @@ public sealed class BoardWebOptions
 
     /// <summary>Most rows shown on a client vault page.</summary>
     public int VaultLimit { get; set; } = 300;
+
+    /// <summary>How far back the "Unmatched mail" count and list reach (same window as the live board, B06d).</summary>
+    public TimeSpan UnmatchedWindow { get; set; } = TimeSpan.FromDays(30);
+
+    /// <summary>Most rows shown on the unmatched-mail list.</summary>
+    public int UnmatchedLimit { get; set; } = 200;
 }

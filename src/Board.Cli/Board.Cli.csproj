@@ -8,6 +8,7 @@
     <ProjectReference Include="..\Board.Audit\Board.Audit.csproj" />
     <ProjectReference Include="..\Board.Collectors.Mail\Board.Collectors.Mail.csproj" />
     <ProjectReference Include="..\Board.Core\Board.Core.csproj" />
+    <ProjectReference Include="..\Board.Platform\Board.Platform.csproj" />
     <ProjectReference Include="..\Board.Rules\Board.Rules.csproj" />
   </ItemGroup>
 </Project>

@@ -6,12 +6,14 @@ namespace Board.Store;
 /// <summary>Entry point: owns the connection factory, applies migrations, hands out repositories.</summary>
 public sealed class BoardStore
 {
-    private BoardStore(StoreConnectionFactory factory, SubjectProtector protector)
+    private BoardStore(StoreConnectionFactory factory, SubjectProtector subjects, NoteProtector notes)
     {
         Factory = factory;
-        Events = new EventRepository(factory, protector);
+        Events = new EventRepository(factory, subjects);
         Clients = new ClientRepository(factory);
         State = new StateRepository(factory);
+        Snoozes = new SnoozeRepository(factory, notes);
+        Notes = new NoteRepository(factory, notes);
     }
 
     public StoreConnectionFactory Factory { get; }
@@ -21,6 +23,10 @@ public sealed class BoardStore
     public ClientRepository Clients { get; }
 
     public StateRepository State { get; }
+
+    public SnoozeRepository Snoozes { get; }
+
+    public NoteRepository Notes { get; }
 
     /// <summary>Opens (creating if needed) the encrypted store at <paramref name="path"/> and migrates it. Throws <see cref="StoreAccessException"/> on a wrong key.</summary>
     public static async Task<BoardStore> OpenAsync(string path, IKeyProvider keys, CancellationToken ct)
@@ -34,7 +40,7 @@ public sealed class BoardStore
         var master = factory.MasterKey();
         try
         {
-            return new BoardStore(factory, new SubjectProtector(master));
+            return new BoardStore(factory, new SubjectProtector(master), new NoteProtector(master));
         }
         finally
         {

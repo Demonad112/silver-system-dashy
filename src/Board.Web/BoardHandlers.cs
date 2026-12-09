@@ -12,8 +12,9 @@ namespace Board.Web;
 /// </summary>
 public sealed class BoardHandlers(
     BoardDataCache cache,
-    SnoozeStore snoozes,
-    NoteStore notes,
+    ISnoozeStore snoozes,
+    INoteStore notes,
+    IUnmatchedMailSource unmatched,
     IBoardLock lockState,
     IAuditLog audit,
     IExposureBudgetSource exposure,
@@ -34,9 +35,10 @@ public sealed class BoardHandlers(
         var ct = ctx.RequestAborted;
         var data = await cache.GetAsync(ct).ConfigureAwait(false);
         var now = clock.GetUtcNow();
-        var board = Ranker.Rank(data, snoozes.Active(now), now, opts.Window);
+        var board = Ranker.Rank(data, await snoozes.ActiveAsync(now, ct).ConfigureAwait(false), now, opts.Window);
+        var unmatchedCount = await unmatched.CountAsync(now - opts.UnmatchedWindow, ct).ConfigureAwait(false);
         await audit.AppendViewAsync(new AuditRecord("view", "board:ranked", $"clients={board.NeedsMe.Count + board.Quiet.Count + board.Snoozed.Count}"), ct).ConfigureAwait(false);
-        return BoardWebEndpoints.Page(pages.Page(Chrome("Ranked", "ranked", data), pages.RankedBody(board)));
+        return BoardWebEndpoints.Page(pages.Page(Chrome("Ranked", "ranked", data), pages.RankedBody(board, unmatchedCount)));
     }
 
     public async Task<IResult> TimelineAsync(HttpContext ctx)
@@ -67,9 +69,64 @@ public sealed class BoardHandlers(
         var ct = ctx.RequestAborted;
         var data = await cache.GetAsync(ct).ConfigureAwait(false);
         var now = clock.GetUtcNow();
-        var board = Ranker.Rank(data, snoozes.Active(now), now, opts.Window);
+        var board = Ranker.Rank(data, await snoozes.ActiveAsync(now, ct).ConfigureAwait(false), now, opts.Window);
         await audit.AppendViewAsync(new AuditRecord("view", "board:tiles"), ct).ConfigureAwait(false);
         return BoardWebEndpoints.Page(pages.Page(Chrome("Tiles", "tiles", data), pages.TilesBody(board)));
+    }
+
+    /// <summary>Read-only list of unmatched mail: pointers and times, no subjects (B06d).</summary>
+    public async Task<IResult> UnmatchedAsync(HttpContext ctx)
+    {
+        ArgumentNullException.ThrowIfNull(ctx);
+        if (lockState.IsLocked)
+        {
+            return Locked();
+        }
+
+        var ct = ctx.RequestAborted;
+        var data = await cache.GetAsync(ct).ConfigureAwait(false);
+        var since = clock.GetUtcNow() - opts.UnmatchedWindow;
+        var total = await unmatched.CountAsync(since, ct).ConfigureAwait(false);
+        var items = await unmatched.ListAsync(since, opts.UnmatchedLimit, ct).ConfigureAwait(false);
+        await audit.AppendViewAsync(new AuditRecord("view", "board:unmatched", $"items={items.Count}"), ct).ConfigureAwait(false);
+        return BoardWebEndpoints.Page(pages.Page(Chrome("Unmatched mail", "", data), pages.UnmatchedBody(items, total)));
+    }
+
+    /// <summary>One unmatched mail with its subject. The subject is decrypted only after a fail-closed audit entry (like the body view, D108).</summary>
+    public async Task<IResult> UnmatchedSubjectAsync(HttpContext ctx, string id)
+    {
+        ArgumentNullException.ThrowIfNull(ctx);
+        if (lockState.IsLocked)
+        {
+            return Locked();
+        }
+
+        var ct = ctx.RequestAborted;
+        var data = await cache.GetAsync(ct).ConfigureAwait(false);
+        var item = await unmatched.FindAsync(id, ct).ConfigureAwait(false);
+        if (item is null)
+        {
+            return BoardWebEndpoints.Page(pages.Page(Chrome("Not found", "", data), BoardPages.NotFoundBody("No unmatched mail with that id.")), StatusCodes.Status404NotFound);
+        }
+
+        try
+        {
+            await audit.AppendAsync(new AuditRecord("view", "mail.subject", $"event={item.EventId}"), ct).ConfigureAwait(false);
+        }
+        catch (AuditWriteException)
+        {
+            return BoardWebEndpoints.Page(
+                pages.Page(Chrome("Audit unavailable", "", data), BoardPages.ErrorBody("The audit log could not record this view, so the subject is not shown.")),
+                StatusCodes.Status503ServiceUnavailable);
+        }
+
+        var subject = await unmatched.SubjectAsync(item.EventId, ct).ConfigureAwait(false);
+        if (subject is null)
+        {
+            return BoardWebEndpoints.Page(pages.Page(Chrome("Not found", "", data), BoardPages.NotFoundBody("No unmatched mail with that id.")), StatusCodes.Status404NotFound);
+        }
+
+        return BoardWebEndpoints.Page(pages.Page(Chrome("Unmatched mail", "", data), pages.UnmatchedSubjectBody(item, subject)));
     }
 
     public async Task<IResult> ClientAsync(HttpContext ctx, string id, string? error)
@@ -89,12 +146,12 @@ public sealed class BoardHandlers(
         }
 
         var now = clock.GetUtcNow();
-        var board = Ranker.Rank(data, snoozes.Active(now), now, opts.Window);
+        var board = Ranker.Rank(data, await snoozes.ActiveAsync(now, ct).ConfigureAwait(false), now, opts.Window);
         var ranked = board.NeedsMe.Concat(board.Quiet).FirstOrDefault(r => r.Client.Id == client.Id);
         var snoozed = board.Snoozed.FirstOrDefault(s => s.Client.Id == client.Id);
         var items = Ranker.Timeline(data, now, opts.VaultWindow, includeNoise: true, client.Id, opts.VaultLimit);
         await audit.AppendViewAsync(new AuditRecord("view", $"client:{client.Id}", $"items={items.Count}"), ct).ConfigureAwait(false);
-        var body = pages.ClientBody(client, ranked, snoozed, items, notes.For(client.Id), error);
+        var body = pages.ClientBody(client, ranked, snoozed, items, await notes.ForAsync(client.Id, ct).ConfigureAwait(false), error);
         return BoardWebEndpoints.Page(pages.Page(Chrome(client.Name, "", data), body), error is null ? StatusCodes.Status200OK : StatusCodes.Status400BadRequest);
     }
 
@@ -106,7 +163,7 @@ public sealed class BoardHandlers(
             _ = int.TryParse(form["hours"], System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out var hours);
             var snooze = SnoozeStore.Create(client.Id, hours, form["reason"], now);
             await audit.AppendAsync(new AuditRecord("snooze", $"client:{client.Id}", $"hours={hours};reason_len={snooze.Reason.Length}"), ct).ConfigureAwait(false);
-            snoozes.Set(snooze);
+            await snoozes.SetAsync(snooze, ct).ConfigureAwait(false);
         }).ConfigureAwait(false);
     }
 
@@ -116,7 +173,7 @@ public sealed class BoardHandlers(
         return await ClientActionAsync(ctx, id, async (client, _, _, ct) =>
         {
             await audit.AppendAsync(new AuditRecord("unsnooze", $"client:{client.Id}"), ct).ConfigureAwait(false);
-            snoozes.Clear(client.Id);
+            await snoozes.ClearAsync(client.Id, ct).ConfigureAwait(false);
         }).ConfigureAwait(false);
     }
 
@@ -127,7 +184,7 @@ public sealed class BoardHandlers(
         {
             var note = NoteStore.Create(client.Id, form["text"], now);
             await audit.AppendAsync(new AuditRecord("note.add", $"client:{client.Id}", $"len={note.Text.Length}"), ct).ConfigureAwait(false);
-            notes.Add(note);
+            await notes.AddAsync(note, ct).ConfigureAwait(false);
         }).ConfigureAwait(false);
     }
 
