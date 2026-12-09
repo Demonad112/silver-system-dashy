@@ -1,0 +1,24 @@
+using Board.Audit;
+
+namespace Board.Cli;
+
+public static class Program
+{
+    public static async Task<int> Main(string[] args)
+    {
+        using var cts = new CancellationTokenSource();
+        Console.CancelKeyPress += (_, e) =>
+        {
+            e.Cancel = true;
+            cts.Cancel();
+        };
+
+        if (args.Length > 0 && args[0] == "audit")
+        {
+            return await AuditCommands.RunAsync(args[1..], AuditCliEnvironment.Default(), Console.Out, Console.Error, cts.Token).ConfigureAwait(false);
+        }
+
+        await Console.Error.WriteLineAsync("usage: board-cli audit verify|anchor ...").ConfigureAwait(false);
+        return 2;
+    }
+}
