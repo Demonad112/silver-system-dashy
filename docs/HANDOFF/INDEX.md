@@ -2,4 +2,4 @@
 
 | Batch | Slug | Status | PR | Handoff |
 |---|---|---|---|---|
-| B00 | bootstrap | RUNNING | pending | [B00-bootstrap.md](B00-bootstrap.md) |
+| B00 | bootstrap | MERGED | [#1](https://github.com/Demonad112/silver-system-dashy/pull/1) | [B00-bootstrap.md](B00-bootstrap.md) |
