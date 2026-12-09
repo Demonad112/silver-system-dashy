@@ -17,15 +17,7 @@ public sealed class BoardSecurityMiddleware(RequestDelegate next)
     public async Task InvokeAsync(HttpContext context)
     {
         ArgumentNullException.ThrowIfNull(context);
-        var headers = context.Response.Headers;
-        headers.ContentSecurityPolicy = ContentSecurityPolicy;
-        headers.XContentTypeOptions = "nosniff";
-        headers.XFrameOptions = "DENY";
-        headers["Referrer-Policy"] = "no-referrer";
-        headers["Cross-Origin-Opener-Policy"] = "same-origin";
-        headers["Cross-Origin-Resource-Policy"] = "same-origin";
-        headers["Permissions-Policy"] = "camera=(), microphone=(), geolocation=(), interest-cohort=()";
-        headers.CacheControl = "no-store";
+        ApplyHeaders(context.Response);
 
         if (!IsLoopbackHost(context.Request.Host))
         {
@@ -42,6 +34,22 @@ public sealed class BoardSecurityMiddleware(RequestDelegate next)
         }
 
         await next(context).ConfigureAwait(false);
+    }
+
+    /// <summary>Strict headers for every UI response (also used by the lock page outside this middleware).</summary>
+    public static void ApplyHeaders(HttpResponse response)
+    {
+        ArgumentNullException.ThrowIfNull(response);
+        var headers = response.Headers;
+        headers.ContentSecurityPolicy = ContentSecurityPolicy;
+        headers.XContentTypeOptions = "nosniff";
+        headers.XFrameOptions = "DENY";
+        // Not "no-referrer": with it Chromium sends "Origin: null" on form posts, which the same-origin checks refuse.
+        headers["Referrer-Policy"] = "same-origin";
+        headers["Cross-Origin-Opener-Policy"] = "same-origin";
+        headers["Cross-Origin-Resource-Policy"] = "same-origin";
+        headers["Permissions-Policy"] = "camera=(), microphone=(), geolocation=(), interest-cohort=()";
+        headers.CacheControl = "no-store";
     }
 
     internal static bool IsLoopbackHost(HostString host)

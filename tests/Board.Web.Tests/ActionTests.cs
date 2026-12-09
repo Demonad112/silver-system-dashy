@@ -126,7 +126,7 @@ public class ActionTests
 
         await h.PostFormAsync("/unlock");
         Assert.Contains("Alder Roofing", await h.Client.GetStringAsync("/"), StringComparison.Ordinal);
-        Assert.Equal(["lock", "unlock"], h.Audit.Records.Where(r => r.Action is "lock" or "unlock").Select(r => r.Action));
+        Assert.Equal(["session.lock", "session.unlock"], h.Audit.Records.Where(r => r.Action.StartsWith("session.", StringComparison.Ordinal)).Select(r => r.Action));
     }
 
     [Fact]

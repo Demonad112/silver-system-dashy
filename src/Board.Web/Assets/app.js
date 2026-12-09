@@ -82,3 +82,16 @@
     }
   });
 })();
+
+// Unlock: B04's host answers POST /_board/unlock with plain text, so submit it in the background
+// and reload the board. Without script the form still posts and the user navigates back.
+(function () {
+  "use strict";
+  var form = document.querySelector(".unlock-form");
+  if (!form) { return; }
+  form.addEventListener("submit", function (e) {
+    e.preventDefault();
+    fetch(form.getAttribute("action"), { method: "POST", credentials: "same-origin" })
+      .then(function (r) { if (r.ok) { window.location.assign("/"); } });
+  });
+})();

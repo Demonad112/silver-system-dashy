@@ -33,21 +33,6 @@ public sealed class DemoBoardDataSource(string rulesDirectory, IAuditLog audit, 
     }
 }
 
-/// <summary>Exposure budget for demo mode: every network path is off (SPEC s7 paths listed).</summary>
-public sealed class DemoExposureBudget : IExposureBudgetSource
-{
-    private static readonly IReadOnlyList<ExposurePath> Paths =
-    [
-        new("Microsoft 365 (mail)", false, "Demo mode: collector not running"),
-        new("Datto RMM API", false, "Demo mode: collector not running"),
-        new("ConnectWise API", false, "Demo mode: collector not running"),
-        new("Weather/news widgets", false, "Off by default"),
-        new("Mobile, sync, live phone", false, "Extension seams only"),
-    ];
-
-    public IReadOnlyList<ExposurePath> Current() => Paths;
-}
-
 /// <summary>Finds the rules directory: explicit path, next to the executable, or up from the working directory.</summary>
 public static class RulesLocator
 {

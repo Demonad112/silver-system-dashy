@@ -35,6 +35,9 @@ public class EndpointTests
         Assert.DoesNotContain("unsafe-inline", BoardSecurityMiddleware.ContentSecurityPolicy, StringComparison.Ordinal);
         Assert.DoesNotContain("http", BoardSecurityMiddleware.ContentSecurityPolicy, StringComparison.Ordinal);
         Assert.Equal("nosniff", res.Headers.GetValues("X-Content-Type-Options").Single());
+
+        // "no-referrer" would make Chromium send "Origin: null" on form posts and break every action.
+        Assert.Equal("same-origin", res.Headers.GetValues("Referrer-Policy").Single());
         Assert.True(res.Headers.CacheControl?.NoStore);
     }
 

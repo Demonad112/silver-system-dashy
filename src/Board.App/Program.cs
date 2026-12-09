@@ -1,11 +1,25 @@
 using System.Reflection;
+using Board.Audit;
+using Board.Core;
+using Board.Platform.Collectors;
+using Board.Platform.Hosting;
+using Board.Platform.Secrets;
+using Board.Platform.Startup;
 using Board.Shell;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace Board.App;
 
 public static class Program
 {
-    public static async Task<int> Main(string[] args)
+    public static int Main(string[] args) => RunAsync(args, CancellationToken.None).GetAwaiter().GetResult();
+
+    /// <summary>
+    /// Composition root. Flags: <c>--version</c>, <c>--check</c> (start, report, stop: smoke test), UI flags from
+    /// <see cref="ShellOptions"/> (<c>--demo-data</c>, <c>--browser</c>, <c>--no-open</c>, <c>--port</c>, <c>--rules</c>),
+    /// <c>--data-dir &lt;p&gt;</c>, <c>--config-dir &lt;p&gt;</c>. Later batches add their own flags and one DI line each.
+    /// </summary>
+    public static async Task<int> RunAsync(string[] args, CancellationToken external)
     {
         if (args.Contains("--version"))
         {
@@ -13,20 +27,20 @@ public static class Program
             return 0;
         }
 
-        using var cts = new CancellationTokenSource();
-        Console.CancelKeyPress += (_, e) =>
+        using var cts = CancellationTokenSource.CreateLinkedTokenSource(external);
+        ConsoleCancelEventHandler onCancel = (_, e) =>
         {
             e.Cancel = true;
             cts.Cancel();
         };
-
+        Console.CancelKeyPress += onCancel;
         try
         {
-            return await ShellHost.RunAsync(args, Console.Out, Console.Error, cts.Token).ConfigureAwait(false);
+            return await HostAsync(args, cts.Token).ConfigureAwait(false);
         }
-        catch (OperationCanceledException)
+        finally
         {
-            return 0;
+            Console.CancelKeyPress -= onCancel;
         }
     }
 
@@ -36,5 +50,91 @@ public static class Program
         var version = attr?.InformationalVersion ?? "0.0.0";
         var plus = version.IndexOf('+', StringComparison.Ordinal);
         return plus >= 0 ? version[..plus] : version;
+    }
+
+    private static async Task<int> HostAsync(string[] args, CancellationToken ct)
+    {
+        ShellOptions ui;
+        try
+        {
+            ui = ShellOptions.Parse(args);
+        }
+        catch (ArgumentException ex)
+        {
+            await Console.Error.WriteLineAsync(ex.Message).ConfigureAwait(false);
+            await Console.Error.WriteLineAsync(ShellOptions.Usage).ConfigureAwait(false);
+            return 2;
+        }
+
+        var dataDir = ArgValue(args, "--data-dir") ?? BoardPaths.DefaultDataDirectory();
+        var paths = new BoardPaths(dataDir, ArgValue(args, "--config-dir") ?? BoardPaths.DefaultConfigDirectory(dataDir));
+        ISecretStore secrets = OperatingSystem.IsWindows() ? new CredentialManagerSecretStore() : new InMemorySecretStore();
+        if (!OperatingSystem.IsWindows())
+        {
+            await Console.Error.WriteLineAsync("dev mode: secrets are in memory only (data dir is throwaway). Windows uses Credential Manager.").ConfigureAwait(false);
+        }
+
+        using var runtime = await BoardRuntime.OpenAsync(paths, secrets, TimeProvider.System, ct).ConfigureAwait(false);
+        var services = new ServiceCollection();
+        services.AddBoardPlatform(runtime);
+        try
+        {
+            services.AddBoardUi(ui, runtime);
+        }
+        catch (DirectoryNotFoundException ex)
+        {
+            await Console.Error.WriteLineAsync(ex.Message).ConfigureAwait(false);
+            return 2;
+        }
+
+        await using var provider = services.BuildServiceProvider();
+
+        foreach (var issue in runtime.ClientConfig.Issues)
+        {
+            await Console.Error.WriteLineAsync($"config: {issue.File}: {issue.Issue.Message}").ConfigureAwait(false);
+        }
+
+        foreach (var result in await provider.GetRequiredService<StartupChecks>().RunAsync(ct).ConfigureAwait(false))
+        {
+            if (result.Severity != CheckSeverity.Ok)
+            {
+                await Console.Error.WriteLineAsync($"warning: {result.Message}").ConfigureAwait(false);
+            }
+        }
+
+        await using var host = await BoardUi.StartAsync(provider, ui, ct).ConfigureAwait(false);
+        Console.WriteLine($"{BoardInfo.ProductName} listening on {host.LaunchUri}");
+
+        if (args.Contains("--check"))
+        {
+            return 0;
+        }
+
+        if (!ui.NoOpen)
+        {
+            if (!ui.Browser)
+            {
+                Console.WriteLine("The WebView2 window arrives in B06b; opening the default browser.");
+            }
+
+            BoardUi.OpenBrowser(host.LaunchUri, Console.Error);
+        }
+
+        try
+        {
+            await provider.GetRequiredService<CollectorHost>().RunAsync(ct).ConfigureAwait(false);
+        }
+        catch (OperationCanceledException)
+        {
+            // normal shutdown
+        }
+
+        return 0;
+    }
+
+    private static string? ArgValue(string[] args, string name)
+    {
+        var i = Array.IndexOf(args, name);
+        return i >= 0 && i + 1 < args.Length ? args[i + 1] : null;
     }
 }

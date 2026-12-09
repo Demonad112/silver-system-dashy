@@ -69,10 +69,4 @@ public class DemoDataTests
     {
         Assert.Throws<DirectoryNotFoundException>(() => RulesLocator.Find(Path.Combine(Path.GetTempPath(), "no-such-rules-dir-b06")));
     }
-
-    [Fact]
-    public void Demo_exposure_is_all_off()
-    {
-        Assert.All(new DemoExposureBudget().Current(), p => Assert.False(p.Enabled));
-    }
 }

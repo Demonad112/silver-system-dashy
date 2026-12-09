@@ -1,0 +1,22 @@
+# Egress allowlist. EgressGuard refuses any request to a host not listed here under an ENABLED destination.
+# Everything ships disabled: a destination is switched on only when its collector is configured.
+# Rules: https on port 443 only; hosts are exact names or "*.example.com" (at least two labels after the wildcard);
+# IP literals are never allowed. Unknown fields fail the load. Adding a destination needs a decision in docs/DECISIONS.md.
+version: 1
+destinations:
+  m365-graph:
+    purpose: Read the collector mailbox through Microsoft Graph (B05)
+    enabled: false
+    hosts:
+      - graph.microsoft.com
+      - login.microsoftonline.com
+  datto-rmm:
+    purpose: Datto RMM API, GET only (B08). Placeholder platform host, replace with your Datto platform URL.
+    enabled: false
+    hosts:
+      - "*.centrastage.net"
+  connectwise:
+    purpose: ConnectWise Manage API, GET only (B09). Placeholder host, replace with your CW cloud or on-prem host.
+    enabled: false
+    hosts:
+      - api-na.myconnectwise.net

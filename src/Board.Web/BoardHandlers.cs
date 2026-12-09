@@ -14,7 +14,7 @@ public sealed class BoardHandlers(
     BoardDataCache cache,
     SnoozeStore snoozes,
     NoteStore notes,
-    LockState lockState,
+    IBoardLock lockState,
     IAuditLog audit,
     IExposureBudgetSource exposure,
     BoardPages pages,
@@ -136,7 +136,7 @@ public sealed class BoardHandlers(
         ArgumentNullException.ThrowIfNull(ctx);
         try
         {
-            await audit.AppendAsync(new AuditRecord("lock"), ctx.RequestAborted).ConfigureAwait(false);
+            await audit.AppendAsync(new AuditRecord("session.lock", "ui"), ctx.RequestAborted).ConfigureAwait(false);
         }
         catch (AuditWriteException)
         {
@@ -152,11 +152,11 @@ public sealed class BoardHandlers(
         ArgumentNullException.ThrowIfNull(ctx);
         try
         {
-            await audit.AppendAsync(new AuditRecord("unlock"), ctx.RequestAborted).ConfigureAwait(false);
+            await audit.AppendAsync(new AuditRecord("session.unlock", "ui"), ctx.RequestAborted).ConfigureAwait(false);
         }
         catch (AuditWriteException)
         {
-            return BoardWebEndpoints.Page(BoardPages.LockPage(), StatusCodes.Status503ServiceUnavailable);
+            return BoardWebEndpoints.Page(BoardPages.LockPage(opts.UnlockPath), StatusCodes.Status503ServiceUnavailable);
         }
 
         lockState.Unlock();
@@ -213,5 +213,5 @@ public sealed class BoardHandlers(
         exposure.Current(),
         data.Clients);
 
-    private static IResult Locked() => BoardWebEndpoints.Page(BoardPages.LockPage());
+    private IResult Locked() => BoardWebEndpoints.Page(BoardPages.LockPage(opts.UnlockPath));
 }

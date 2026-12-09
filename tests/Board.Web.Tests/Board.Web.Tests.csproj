@@ -15,6 +15,7 @@
     <Using Include="Xunit" />
     <ProjectReference Include="..\..\src\Board.Web\Board.Web.csproj" />
     <ProjectReference Include="..\..\src\Board.Shell\Board.Shell.csproj" />
+    <ProjectReference Include="..\..\src\Board.Platform\Board.Platform.csproj" />
     <ProjectReference Include="..\..\dev\demo-data\Board.DemoData\Board.DemoData.csproj" />
   </ItemGroup>
 </Project>

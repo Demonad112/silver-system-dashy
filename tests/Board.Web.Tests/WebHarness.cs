@@ -1,4 +1,3 @@
-using Board.Shell;
 using Board.Web.Model;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
@@ -33,17 +32,16 @@ internal sealed class WebHarness : IAsyncDisposable
     {
         var audit = new RecordingAudit();
         var clock = new FixedClock(TestData.AsOf);
-        var app = ShellHost.Build(
-            new ShellOptions(true, true, true, 0, null),
-            audit,
-            source ?? new StaticSource(TestData.Build()),
-            new StaticExposure(),
-            b =>
-            {
-                b.WebHost.UseTestServer();
-                b.Services.AddSingleton<TimeProvider>(clock);
-                b.Services.Configure<BoardWebOptions>(o => o.TimeZone = TimeZoneInfo.Utc);
-            });
+        var builder = WebApplication.CreateSlimBuilder();
+        builder.WebHost.UseTestServer();
+        builder.Services.AddSingleton<Board.Audit.IAuditLog>(audit);
+        builder.Services.AddSingleton(source ?? new StaticSource(TestData.Build()));
+        builder.Services.AddSingleton<IExposureBudgetSource>(new StaticExposure());
+        builder.Services.AddSingleton<TimeProvider>(clock);
+        builder.Services.AddBoardWeb(o => o.TimeZone = TimeZoneInfo.Utc);
+        var app = builder.Build();
+        app.UseBoardWebSecurity();
+        app.MapBoardWeb();
         await app.StartAsync();
         return new WebHarness(app, audit, clock);
     }

@@ -17,6 +17,9 @@ public sealed class BoardWebOptions
     /// <summary>How far back the client vault timeline reaches.</summary>
     public TimeSpan VaultWindow { get; set; } = TimeSpan.FromDays(30);
 
+    /// <summary>Where the lock page posts to unlock. B04's host uses <c>/_board/unlock</c>.</summary>
+    public string UnlockPath { get; set; } = "/unlock";
+
     /// <summary>Most rows shown on a client vault page.</summary>
     public int VaultLimit { get; set; } = 300;
 }

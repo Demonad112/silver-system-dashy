@@ -77,8 +77,18 @@ public sealed class NoteStore
         notes.TryGetValue(clientId, out var q) ? q.OrderByDescending(n => n.At).ToList() : [];
 }
 
-/// <summary>Privacy lock: while locked, every view renders the lock screen and no client data.</summary>
-public sealed class LockState
+/// <summary>Privacy lock seen by the UI. The app host adapts B04's <c>SessionLock</c> to this.</summary>
+public interface IBoardLock
+{
+    public bool IsLocked { get; }
+
+    public void Lock();
+
+    public void Unlock();
+}
+
+/// <summary>In-process lock for hosts without B04's session lock (tests, standalone).</summary>
+public sealed class LockState : IBoardLock
 {
     private int locked;
 
@@ -114,6 +124,9 @@ public sealed class BoardDataCache(IBoardDataSource source, TimeProvider clock) 
             gate.Release();
         }
     }
+
+    /// <summary>Drops the loaded data without waiting (used by the lock to clear decrypted data from memory).</summary>
+    public void Clear() => Volatile.Write(ref data, null);
 
     public async Task InvalidateAsync(CancellationToken ct)
     {

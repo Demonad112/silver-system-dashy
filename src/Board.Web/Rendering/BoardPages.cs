@@ -344,8 +344,9 @@ public sealed class BoardPages(BoardWebOptions options)
         new Html().Raw("<h1>Action not applied</h1>\n<p role=\"alert\">").Text(message).Line("</p>").Line("<p><a href=\"/\">Back to the ranked list</a></p>").ToString();
 
     /// <summary>Lock screen: no client data, only the unlock button.</summary>
-    public static string LockPage()
+    public static string LockPage(string unlockPath = "/unlock")
     {
+        ArgumentException.ThrowIfNullOrWhiteSpace(unlockPath);
         var h = new Html();
         return h.Line("<!DOCTYPE html>")
             .Line("<html lang=\"en\">")
@@ -360,7 +361,7 @@ public sealed class BoardPages(BoardWebOptions options)
             .Line("<main id=\"main\">")
             .Line("<h1>Board locked</h1>")
             .Line("<p>Client data is hidden.</p>")
-            .Line("<form method=\"post\" action=\"/unlock\"><button type=\"submit\" autofocus>Unlock</button></form>")
+            .Raw("<form method=\"post\" class=\"unlock-form\"").Attr("action", unlockPath).Line("><button type=\"submit\" autofocus>Unlock</button></form>")
             .Line("</main>")
             .Line("</body>")
             .Line("</html>")
