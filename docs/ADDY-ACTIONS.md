@@ -21,3 +21,11 @@ On Windows with the .NET 10 SDK, from the repo: `dotnet run --project src/Board.
 
 ## A-005: Connect the collector mailbox (B05, 2026-12-09)
 Follow `docs/runbooks/m365-collector-setup.md`: shared mailbox + Bcc transport rule, app registration with a 6-month secret, RBAC for Applications scope (no tenant-wide Mail.Read consent), secret into Credential Manager, `config/mail.yaml`, `m365-graph` enabled in your `network.yaml`, then `board-cli doctor mail --online` and `board-cli collect --source mail --dry-run`. Non-blocking: until then mail is off (or use `mode: eml`).
+
+
+## A-007: Delete stale branches (C04, 2026-12-09)
+The cloud proxy refused branch deletes and the repo-settings write (HTTP 403). Each branch's PR is merged or closed, and its content is on `main` through a successor PR (B05-mail -> B05-mail-r2, B06c -> #24, B06d-ops-hygiene -> C03 #28, upload-artifact v7 already in `ci.yml`). From a local clone:
+```
+git push origin --delete claude/confident-mendel-3wcqpc claude/practical-cannon-8ocion batch/B06c-review-hardening batch/B06d-ops-hygiene batch/C02-dependabot-triage batch/B05-mail batch/B01-core-store-clean dependabot/nuget/tests/Board.Audit.Tests/FsCheck.Xunit-3.6.0 dependabot/github_actions/actions/upload-artifact-7
+```
+`dependabot/nuget/src/Board.Platform/System.Management-11.0.1` is already gone. Then turn on Settings > General > "Automatically delete head branches" (also in A-003) so merged heads go away on their own.
