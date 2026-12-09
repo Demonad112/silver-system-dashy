@@ -114,12 +114,8 @@ public static class Program
 
         if (!ui.NoOpen)
         {
-            if (!ui.Browser)
-            {
-                Console.WriteLine("The WebView2 window arrives in B06b; opening the default browser.");
-            }
-
-            BoardUi.OpenBrowser(host.LaunchUri, Console.Error);
+            var opened = AppWindow.Open(host.LaunchUri, ui, paths.DataDirectory, Console.Error);
+            Console.WriteLine($"Opened in the {opened}.");
         }
 
         try

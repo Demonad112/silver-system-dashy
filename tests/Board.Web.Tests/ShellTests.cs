@@ -120,3 +120,38 @@ public class ShellTests
         }
     }
 }
+
+public class AppWindowTests
+{
+    [Fact]
+    public void Edge_arguments_open_app_mode_with_own_profile_and_quiet_flags()
+    {
+        var args = AppWindow.EdgeArguments(new Uri("http://127.0.0.1:5077/?t=abc"), "C:\\data\\window");
+
+        Assert.Equal("--app=http://127.0.0.1:5077/?t=abc", args[0]);
+        Assert.Contains("--user-data-dir=C:\\data\\window", args);
+        Assert.Contains("--no-first-run", args);
+        Assert.Contains("--disable-sync", args);
+        Assert.Contains("--disable-background-networking", args);
+        Assert.Contains("--disable-extensions", args);
+    }
+
+    [Theory]
+    [InlineData("https://127.0.0.1:5077/")]
+    [InlineData("http://example.com/")]
+    [InlineData("http://192.168.1.5:5077/")]
+    [InlineData("file:///C:/x.html")]
+    public void Edge_arguments_refuse_anything_but_loopback_http(string url)
+    {
+        Assert.Throws<ArgumentException>(() => AppWindow.EdgeArguments(new Uri(url), "p"));
+    }
+
+    [Fact]
+    public void Find_edge_returns_null_when_not_installed_and_a_path_when_present()
+    {
+        Assert.Null(AppWindow.FindEdge(_ => false));
+
+        var found = AppWindow.FindEdge(p => p.EndsWith("msedge.exe", StringComparison.OrdinalIgnoreCase));
+        Assert.Equal(OperatingSystem.IsWindows(), found is not null);
+    }
+}

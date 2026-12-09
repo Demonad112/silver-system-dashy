@@ -34,11 +34,11 @@ D100-D113 in `docs/DECISIONS.md`.
 ## Known gaps / follow-ups
 - Certificate (client assertion) auth instead of a client secret.
 - `.eml` body view returns raw MIME; B06 may want a text/plain part extractor.
-- Live Graph is never exercised in CI (fixtures only); A-004 covers the live check.
+- Live Graph is never exercised in CI (fixtures only); A-005 covers the live check.
 - `board-cli audit` (B02) opens DPAPI key files while the app (B04) keeps audit keys in Credential Manager; noted in INBOX for B14.
 
 ## Addy actions added
-A-004 (connect the collector mailbox; non-blocking).
+A-005 (connect the collector mailbox; non-blocking).
 
 ## How to verify
 - `dotnet test tests/Board.Collectors.Mail.Tests` (119 pass); `dotnet test tests/Board.Web.Tests --filter LiveWiring` (mail reaches the live board).
