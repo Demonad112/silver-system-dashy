@@ -1,8 +1,8 @@
 # Handoff: B01-core-store
 
 - **Batch:** B01 Core store + config + event schema
-- **PR:** (filled on merge)
-- **Merged commit:** (filled on merge)
+- **PR:** https://github.com/Demonad112/silver-system-dashy/pull/10 (supersedes closed #9)
+- **Merged commit:** squash of #10
 - **Date:** 2026-12-09
 
 ## What shipped
