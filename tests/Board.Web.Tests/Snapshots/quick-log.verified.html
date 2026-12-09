@@ -1,0 +1,24 @@
+﻿<h1>Log a call</h1>
+<p class="error" role="alert">Pick a client from the list, or choose no client.</p>
+<p class="call-timer">Timer: <time id="call-timer" datetime="2026-12-09T13:00:00Z" data-started="2026-12-09T13:00:00.0000000+00:00">0:00</time> <span class="detail">Leave minutes empty to log the time since this form opened.</span></p>
+<form method="post" action="/calls" class="quick-log">
+<input type="hidden" name="started" value="2026-12-09T13:00:00.0000000+00:00">
+<label for="call-client">Client</label>
+<select id="call-client" name="client" autofocus>
+<option value="">No client / unknown</option>
+<option value="ald">Alder Roofing</option>
+<option value="bir">Birch &lt;Plumbing&gt; &amp; Co</option>
+</select>
+<label for="call-summary">Summary (draft time entry note)</label>
+<input id="call-summary" name="summary" type="text" maxlength="500" autocomplete="off">
+<fieldset><legend>Direction</legend>
+<label><input type="radio" name="direction" value="outgoing" checked> Outgoing</label>
+<label><input type="radio" name="direction" value="incoming"> Incoming</label>
+</fieldset>
+<label for="call-number">Number (optional; stored as a hash and last 4 digits)</label>
+<input id="call-number" name="number" type="tel" maxlength="32" autocomplete="off">
+<label for="call-minutes">Minutes (optional)</label>
+<input id="call-minutes" name="minutes" type="number" min="1" max="1440" inputmode="numeric">
+<button type="submit">Save call <kbd>Enter</kbd></button>
+</form>
+<p class="detail">Saves a call on the client's timeline and a draft time entry. Nothing is sent to ConnectWise.</p>

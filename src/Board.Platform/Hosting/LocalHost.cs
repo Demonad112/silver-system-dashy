@@ -65,7 +65,22 @@ public sealed class LocalHost : IAsyncDisposable
     /// the first GET with it sets the session cookie and redirects without it; any later use (Edge history, a copied
     /// command line, a second paste) is refused with 401.
     /// </summary>
-    public Uri IssueLaunchUri() => new($"http://127.0.0.1:{Port}/?t={Uri.EscapeDataString(_guard.IssueLaunchCode())}");
+    public Uri IssueLaunchUri() => IssueLaunchUri("/");
+
+    /// <summary>
+    /// Same as <see cref="IssueLaunchUri()"/> but lands on <paramref name="path"/> (B07: the hotkey opens <c>/calls/new</c>).
+    /// Only an absolute local path is accepted; the redirect after sign-in keeps the path and drops the query.
+    /// </summary>
+    public Uri IssueLaunchUri(string path)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(path);
+        if (!path.StartsWith('/') || path.StartsWith("//", StringComparison.Ordinal) || path.Contains('?', StringComparison.Ordinal) || path.Contains('#', StringComparison.Ordinal) || path.Contains('\\', StringComparison.Ordinal))
+        {
+            throw new ArgumentException("Launch path must be an absolute local path without query or fragment.", nameof(path));
+        }
+
+        return new Uri($"http://127.0.0.1:{Port}{path}?t={Uri.EscapeDataString(_guard.IssueLaunchCode())}");
+    }
 
     public IReadOnlyList<string> Listeners => [$"127.0.0.1:{Port}"];
 

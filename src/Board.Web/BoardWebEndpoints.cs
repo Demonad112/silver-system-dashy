@@ -37,6 +37,7 @@ public static class BoardWebEndpoints
         services.TryAddSingleton<ISnoozeStore, SnoozeStore>();
         services.TryAddSingleton<INoteStore, NoteStore>();
         services.TryAddSingleton<IUnmatchedMailSource, NoUnmatchedMail>();
+        services.TryAddSingleton<ICallLog, InMemoryCallLog>();
         services.TryAddSingleton<IBoardLock, LockState>();
         services.TryAddSingleton<BoardDataCache>();
         services.TryAddSingleton<BoardHandlers>();
@@ -63,6 +64,9 @@ public static class BoardWebEndpoints
         routes.MapGet("/tiles", (Func<HttpContext, Task<IResult>>)(ctx => H(ctx).TilesAsync(ctx)));
         routes.MapGet("/unmatched", (Func<HttpContext, Task<IResult>>)(ctx => H(ctx).UnmatchedAsync(ctx)));
         routes.MapGet("/unmatched/{id}", (string id, HttpContext ctx) => H(ctx).UnmatchedSubjectAsync(ctx, id));
+        routes.MapGet("/calls", (Func<HttpContext, Task<IResult>>)(ctx => H(ctx).CallsAsync(ctx)));
+        routes.MapGet("/calls/new", (Func<HttpContext, Task<IResult>>)(ctx => H(ctx).NewCallAsync(ctx, null)));
+        routes.MapPost("/calls", (Func<HttpContext, Task<IResult>>)(ctx => H(ctx).LogCallAsync(ctx)));
         routes.MapGet("/clients/{id}", (string id, HttpContext ctx) => H(ctx).ClientAsync(ctx, id, null));
         routes.MapPost("/clients/{id}/snooze", (string id, HttpContext ctx) => H(ctx).SnoozeAsync(ctx, id));
         routes.MapPost("/clients/{id}/unsnooze", (string id, HttpContext ctx) => H(ctx).UnsnoozeAsync(ctx, id));

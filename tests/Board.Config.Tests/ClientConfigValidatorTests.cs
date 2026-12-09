@@ -46,6 +46,21 @@ public class ClientConfigValidatorTests
         Assert.Equal(new ClientRecord("acme-co", "Acme Co", PrivacyTier.Strict, CollectionMode.MailOnly, true), c.ToRecord());
     }
 
+    [Fact]
+    public void Phones_AreParsed_AsWritten()
+    {
+        var r = ClientConfigValidator.Validate(Minimal + "phones: ['+1 (403) 555-0100', '403.555.0199']\n");
+
+        Assert.True(r.IsValid, string.Join("; ", r.Issues.Select(i => i.Path + " " + i.Message)));
+        Assert.Equal(["+1 (403) 555-0100", "403.555.0199"], r.Config!.PhoneNumbers);
+    }
+
+    [Fact]
+    public void Phones_DefaultToEmpty()
+    {
+        Assert.Empty(ClientConfigValidator.Validate(Minimal).Config!.PhoneNumbers);
+    }
+
     public static TheoryData<string, string, string> Invalid => new()
     {
         { "unknown field", Minimal + "colour: red\n", "colour" },
@@ -58,6 +73,9 @@ public class ClientConfigValidatorTests
         { "bad mode", Minimal + "mode: both\n", "mode" },
         { "bad domain", Minimal + "domains: [not a domain]\n", "domains[0]" },
         { "bad sender", Minimal + "vip_senders: [nope]\n", "vip_senders[0]" },
+        { "phone with letters", Minimal + "phones: ['403-555-CALL']\n", "phones[0]" },
+        { "phone too short", Minimal + "phones: ['555-01']\n", "phones[0]" },
+        { "phone too long", Minimal + "phones: ['+1 403 555 0100 1234 5']\n", "phones[0]" },
         { "empty alias", Minimal + "device_aliases: ['']\n", "device_aliases[0]" },
         { "vip wrong type", Minimal + "vip: [1]\n", "$" },
         { "not a mapping", "- a\n- b\n", "$" },

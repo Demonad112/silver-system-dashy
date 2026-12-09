@@ -15,8 +15,12 @@ public sealed record ClientConfig(
     IReadOnlyList<string> DeviceAliases,
     string? DattoSite,
     string? CwCompany,
-    IReadOnlyList<string> Keywords)
+    IReadOnlyList<string> Keywords,
+    IReadOnlyList<string>? Phones = null)
 {
+    /// <summary>Client phone numbers as written in YAML (B07); the calls matcher normalises them. Never stored.</summary>
+    public IReadOnlyList<string> PhoneNumbers => Phones ?? [];
+
     public ClientRecord ToRecord() => new(Id, Name, Tier, Mode, Vip);
 }
 
@@ -55,4 +59,7 @@ internal sealed class ClientConfigDto
 
     [YamlMember(Alias = "keywords")]
     public List<string>? Keywords { get; set; }
+
+    [YamlMember(Alias = "phones")]
+    public List<string>? Phones { get; set; }
 }

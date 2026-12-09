@@ -1,5 +1,6 @@
 using System.Reflection;
 using Board.Audit;
+using Board.Collectors.Calls;
 using Board.Collectors.Mail;
 using Board.Core;
 using Board.Platform.Collectors;
@@ -78,6 +79,7 @@ public static class Program
         using var runtime = await BoardRuntime.OpenAsync(paths, secrets, TimeProvider.System, ct).ConfigureAwait(false);
         var services = new ServiceCollection();
         services.AddBoardPlatform(runtime);
+        services.AddBoardCalls(runtime);
         services.AddBoardMail(runtime);
         try
         {
@@ -120,6 +122,12 @@ public static class Program
 
         // Single-use: lets the owner reopen the board once after closing the window, without the session token in any URL.
         Console.WriteLine($"Reopen link (works once): {host.IssueLaunchUri()}");
+
+        // B07: the global hotkey opens the quick-log form in a new board window (fresh single-use launch code per press).
+        using var hotkey = GlobalHotkey.Start(
+            ui.NoOpen ? null : provider.GetRequiredService<CallsSettings>().Hotkey,
+            () => AppWindow.Open(host.IssueLaunchUri("/calls/new"), ui, paths.DataDirectory, Console.Error),
+            Console.Error);
 
         try
         {

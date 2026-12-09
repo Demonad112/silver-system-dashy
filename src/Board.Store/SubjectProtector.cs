@@ -59,3 +59,6 @@ public sealed class SubjectProtector(byte[] masterKey) : FieldProtector(masterKe
 
 /// <summary>Owner-written free text (note text, snooze reason); the binding names the row and its client (B06d).</summary>
 public sealed class NoteProtector(byte[] masterKey) : FieldProtector(masterKey, "board.note.v1");
+
+/// <summary>Draft time-entry summaries (B07); the binding names the draft and its client.</summary>
+public sealed class DraftProtector(byte[] masterKey) : FieldProtector(masterKey, "board.timedraft.v1");

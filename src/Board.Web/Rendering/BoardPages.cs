@@ -73,6 +73,7 @@ public sealed class BoardPages(BoardWebOptions options)
         h.Line("</ul></nav>")
             .Raw("<p class=\"source\">").Text(chrome.SourceLabel).Line("</p>")
             .Raw("<p class=\"audit audit-").Raw(Html.Enc(chrome.Audit.State)).Raw("\" role=\"status\">").Text(chrome.Audit.Text).Line("</p>")
+            .Line("<a class=\"log-call\" href=\"/calls/new\">Log call <kbd>c</kbd></a>")
             .Line("<button type=\"button\" class=\"palette-open\" aria-haspopup=\"dialog\" aria-controls=\"palette\">Go to… <kbd>/</kbd></button>")
             .Line("<form method=\"post\" action=\"/lock\" class=\"lock-form\"><button type=\"submit\">Lock <kbd>l</kbd></button></form>")
             .Line("</header>")
@@ -82,7 +83,7 @@ public sealed class BoardPages(BoardWebOptions options)
             .Line("</main>")
             .Raw(ExposurePanel(chrome.Exposure))
             .Line("</div>")
-            .Line("<footer class=\"keys\"><p><kbd>j</kbd>/<kbd>k</kbd> move · <kbd>Enter</kbd> open · <kbd>/</kbd> go to · <kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> views · <kbd>l</kbd> lock</p></footer>")
+            .Line("<footer class=\"keys\"><p><kbd>j</kbd>/<kbd>k</kbd> move · <kbd>Enter</kbd> open · <kbd>/</kbd> go to · <kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> views · <kbd>c</kbd> log call · <kbd>l</kbd> lock</p></footer>")
             .Raw(Palette(chrome.PaletteClients))
             .Line("</body>")
             .Line("</html>");
@@ -407,6 +408,117 @@ public sealed class BoardPages(BoardWebOptions options)
             .Line("<p><a href=\"/unmatched\">Back to unmatched mail</a></p>")
             .ToString();
     }
+
+    /// <summary>Quick-log form (B07). Client first and focused, then summary, so pick + type + Enter saves the call.</summary>
+    public string QuickLogBody(IReadOnlyList<BoardClient> clients, DateTimeOffset startedAt, string? error)
+    {
+        ArgumentNullException.ThrowIfNull(clients);
+        var h = new Html();
+        h.Line("<h1>Log a call</h1>");
+        if (error is not null)
+        {
+            h.Raw("<p class=\"error\" role=\"alert\">").Text(error).Line("</p>");
+        }
+
+        h.Raw("<p class=\"call-timer\">Timer: <time id=\"call-timer\"").Attr("datetime", Html.IsoTime(startedAt)).Raw(" data-started=\"").Raw(Html.Enc(startedAt.ToUniversalTime().ToString("o", CultureInfo.InvariantCulture))).Raw("\">0:00</time>")
+            .Line(" <span class=\"detail\">Leave minutes empty to log the time since this form opened.</span></p>")
+            .Line("<form method=\"post\" action=\"/calls\" class=\"quick-log\">")
+            .Raw("<input type=\"hidden\" name=\"started\"").Attr("value", startedAt.ToUniversalTime().ToString("o", CultureInfo.InvariantCulture)).Line(">")
+            .Line("<label for=\"call-client\">Client</label>")
+            .Line("<select id=\"call-client\" name=\"client\" autofocus>")
+            .Line("<option value=\"\">No client / unknown</option>");
+        foreach (var c in clients.OrderBy(c => c.Name, StringComparer.OrdinalIgnoreCase))
+        {
+            h.Raw("<option").Attr("value", c.Id).Raw(">").Text(c.Name).Line("</option>");
+        }
+
+        h.Line("</select>")
+            .Line("<label for=\"call-summary\">Summary (draft time entry note)</label>")
+            .Line($"<input id=\"call-summary\" name=\"summary\" type=\"text\" maxlength=\"{QuickLog.MaxSummaryLength}\" autocomplete=\"off\">")
+            .Line("<fieldset><legend>Direction</legend>")
+            .Line("<label><input type=\"radio\" name=\"direction\" value=\"outgoing\" checked> Outgoing</label>")
+            .Line("<label><input type=\"radio\" name=\"direction\" value=\"incoming\"> Incoming</label>")
+            .Line("</fieldset>")
+            .Line("<label for=\"call-number\">Number (optional; stored as a hash and last 4 digits)</label>")
+            .Line($"<input id=\"call-number\" name=\"number\" type=\"tel\" maxlength=\"{QuickLog.MaxNumberLength}\" autocomplete=\"off\">")
+            .Line("<label for=\"call-minutes\">Minutes (optional)</label>")
+            .Line($"<input id=\"call-minutes\" name=\"minutes\" type=\"number\" min=\"1\" max=\"{QuickLog.MaxMinutes}\" inputmode=\"numeric\">")
+            .Line("<button type=\"submit\">Save call <kbd>Enter</kbd></button>")
+            .Line("</form>")
+            .Line("<p class=\"detail\">Saves a call on the client's timeline and a draft time entry. Nothing is sent to ConnectWise.</p>");
+        return h.ToString();
+    }
+
+    /// <summary>Recent calls with their time status (B07).</summary>
+    public string CallsBody(IReadOnlyList<LoggedCall> calls, IReadOnlyList<BoardClient> clients, LoggedCall? saved)
+    {
+        ArgumentNullException.ThrowIfNull(calls);
+        ArgumentNullException.ThrowIfNull(clients);
+        var names = clients.ToDictionary(c => c.Id, c => c.Name, StringComparer.Ordinal);
+        string ClientName(string? id) => id is null ? "No client" : names.GetValueOrDefault(id, id);
+        var days = ((int)Math.Round(options.CallsWindow.TotalDays)).ToString(CultureInfo.InvariantCulture);
+        var h = new Html();
+        h.Raw("<h1>Calls <span class=\"sub\">last ").Text(days).Line(" days</span></h1>");
+        if (saved is not null)
+        {
+            h.Raw("<p class=\"saved\" role=\"status\">Call saved: ").Text(ClientName(saved.ClientId)).Raw(", ")
+                .Text(saved.DraftMinutes is { } m ? $"{m.ToString(CultureInfo.InvariantCulture)} min draft time entry" : "no draft").Line(".</p>");
+        }
+
+        h.Line("<p><a href=\"/calls/new\">Log a call <kbd>c</kbd></a></p>");
+        var flagged = calls.Count(c => c.Status == CallTimeStatus.NoTimeLogged);
+        h.Raw("<p class=\"calls-flagged\">").Text(flagged == 0 ? "Every connected call has time logged." : $"{Count(flagged)} connected call(s) with no time logged.").Line("</p>");
+        if (calls.Count == 0)
+        {
+            return h.Line("<p class=\"empty\">No calls in this period.</p>").ToString();
+        }
+
+        h.Line("<table class=\"calls-list\">")
+            .Line("<caption>Calls, newest first</caption>")
+            .Line("<thead><tr><th scope=\"col\">When</th><th scope=\"col\">Client</th><th scope=\"col\">Call</th><th scope=\"col\">Number</th><th scope=\"col\">Time logged</th></tr></thead>")
+            .Line("<tbody>");
+        foreach (var c in calls)
+        {
+            h.Raw("<tr data-nav-row><td><time").Attr("datetime", Html.IsoTime(c.At)).Raw(">").Text(Html.Time(c.At, options.TimeZone)).Raw("</time></td><td>");
+            if (c.ClientId is not null)
+            {
+                h.Raw("<a").Attr("href", $"/clients/{Html.UrlSegment(c.ClientId)}").Raw(">").Text(ClientName(c.ClientId)).Raw("</a>");
+            }
+            else
+            {
+                h.Text("No client");
+            }
+
+            h.Raw("</td><td>").Text(CallLabel(c)).Raw("</td><td>").Text(c.Last4 is null ? "hidden" : "…" + c.Last4).Raw("</td><td>")
+                .Raw(StatusCell(c)).Line("</td></tr>");
+        }
+
+        return h.Line("</tbody>").Line("</table>").ToString();
+    }
+
+    private static string CallLabel(LoggedCall c)
+    {
+        var what = c.Direction switch
+        {
+            Board.Core.Calls.CallDirection.Incoming => "Incoming",
+            Board.Core.Calls.CallDirection.Outgoing => "Outgoing",
+            Board.Core.Calls.CallDirection.Missed => "Missed",
+            Board.Core.Calls.CallDirection.Voicemail => "Voicemail",
+            Board.Core.Calls.CallDirection.Rejected => "Rejected",
+            Board.Core.Calls.CallDirection.Blocked => "Blocked",
+            _ => "Call",
+        };
+        var length = c.DurationSeconds <= 0 ? string.Empty : c.DurationSeconds < 60 ? $", {Count(c.DurationSeconds)} s" : $", {Count((c.DurationSeconds + 59) / 60)} min";
+        return what + length + (c.Origin == Board.Core.Calls.CallOrigin.Manual ? " (logged here)" : " (phone)");
+    }
+
+    private static string StatusCell(LoggedCall c) => c.Status switch
+    {
+        CallTimeStatus.Logged => new Html().Raw("<span class=\"lvl lvl-info\"><span aria-hidden=\"true\">✓</span> ").Text(c.DraftMinutes is { } m ? $"{Count(m)} min draft" : "Logged").Raw("</span>").ToString(),
+        CallTimeStatus.NoTimeLogged => "<span class=\"lvl lvl-amber\"><span aria-hidden=\"true\">◆</span> NO TIME LOGGED</span>",
+        CallTimeStatus.Short => "Short call",
+        _ => "Not connected",
+    };
 
     public static string NotFoundBody(string what) =>
         new Html().Raw("<h1>Not found</h1>\n<p>").Text(what).Line("</p>").Line("<p><a href=\"/\">Back to the ranked list</a></p>").ToString();

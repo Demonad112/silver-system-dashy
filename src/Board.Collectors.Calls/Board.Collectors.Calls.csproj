@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <PackageReference Include="YamlDotNet" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Board.Core\Board.Core.csproj" />
+    <ProjectReference Include="..\Board.Config\Board.Config.csproj" />
+    <ProjectReference Include="..\Board.Platform\Board.Platform.csproj" />
+    <ProjectReference Include="..\Board.Store\Board.Store.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="Board.Collectors.Calls.Tests" />
+  </ItemGroup>
+</Project>

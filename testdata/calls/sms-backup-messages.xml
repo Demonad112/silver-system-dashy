@@ -1,0 +1,5 @@
+<?xml version='1.0' encoding='UTF-8' standalone='yes' ?>
+<!--File created by SMS Backup & Restore (synthetic fixture for tests; 555-01xx numbers are fictional)-->
+<smses count="1">
+  <sms address="4035550100" date="1764601200000" type="1" body="synthetic" />
+</smses>
