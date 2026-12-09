@@ -27,7 +27,7 @@ D26-D32 in `docs/DECISIONS.md`.
 
 ## Deviations from plan
 - No migration used (range 0100-0149 free): classifications are computed, not persisted, in B03.
-- Audit logging of classification is a seam only (B02 not merged when B03 ran).
+- Audit logging of classification is a seam only (`IClassificationObserver`); B04 composition root wires it to `IAuditLog`.
 
 ## Known gaps / follow-ups
 - Corpus and rules were written by the same author, so 96% is optimistic against real mail. The first two weeks of real data should be replayed (ADDY-ACTIONS) and rules tuned; the 80% bar still applies to the committed synthetic corpus.
