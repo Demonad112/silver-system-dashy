@@ -15,3 +15,6 @@ The API proxy refused repo-settings and branch-protection writes (HTTP 403). In 
 2. Settings > Branches (or Rules) > add rule for `main`: require status check `ci`, require linear history, block force pushes and deletions, no required reviews.
 3. Confirm default branch is `main` (it is).
 Until then the coordinator squash-merges with `gh api` after `ci` is green.
+
+## A-004: Try the morning screen on your PC (B06, 2026-12-09)
+On Windows with the .NET 10 SDK, from the repo: `dotnet run --project src/Board.App -- --demo-data`. Confirm the board opens in its own window (Edge app mode) and that Lock (`l`) and Unlock work. Nothing else depends on this; if the window does not open, `--browser` uses your default browser.

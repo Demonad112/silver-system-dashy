@@ -8,7 +8,7 @@ public sealed record ShellOptions(bool DemoData, bool Browser, bool NoOpen, int 
     public const string Usage =
         "UI options: [--demo-data] [--browser] [--no-open] [--port N] [--rules DIR]\n" +
         "  --demo-data  serve synthetic data (75 clients, 30 days)\n" +
-        "  --browser    open in the default browser (the WebView2 window arrives in B06b)\n" +
+        "  --browser    open in the default browser instead of the board window\n" +
         "  --no-open    do not open anything; print the URL only\n" +
         "  --port N     loopback port (default: random free port)\n" +
         "  --rules DIR  rules directory (default: rules/default beside the exe or above the working directory)";
