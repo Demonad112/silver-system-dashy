@@ -7,7 +7,7 @@
 
 ## What shipped
 - `Board.Core`: `Events/{Event,Pointer,Source,Kind}` (no body/attachment members; reflection test), `Clients/ClientRecord`, `Security/{IKeyProvider,StaticKeyProvider,DpapiKeyProvider}`.
-- `Board.Store`: SQLCipher connection factory (fails closed on wrong key / missing cipher), forward-only checksummed `Migrator`, `SubjectProtector` (AES-GCM field encryption), repositories for events, clients, state, `RankedInputsAsync` aggregate.
+- `Board.Store`: SQLCipher connection factory (fails closed on wrong key / missing cipher), forward-only checksummed `Migrator`, `SubjectProtector` (AES-GCM field encryption), repositories for events, clients, state, `RankedInputsAsync` aggregate backed by an hourly `event_rollup` table (23 ms on the 75x30x500 benchmark; plain scan was 927 ms).
 - `Board.Config`: client YAML schema, validator (unknown fields, secret-looking values), directory loader.
 - `migrations/0001_b01_init.sql`, `config/clients/_example.yaml`, tests in `tests/Board.{Core,Store,Config}.Tests`.
 
@@ -34,4 +34,4 @@ D19-D24 in `docs/DECISIONS.md`.
 None.
 
 ## How to verify
-`dotnet test` (all green); `dotnet test --filter "Category=Benchmark"` prints ranked-input timing (< 200 ms).
+`dotnet test` (all green); `dotnet test --filter "Category=Benchmark"` prints ranked-input timing (about 25 ms).

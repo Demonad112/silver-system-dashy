@@ -145,4 +145,40 @@ public class RepositoryTests
 
         Assert.Equal(1, await reopened.Events.CountAsync(CancellationToken.None));
     }
+
+    [Fact]
+    public async Task Rollup_FollowsEventMovedToAnotherClientAndHour()
+    {
+        var (t, store) = await NewAsync();
+        using var _ = t;
+        var at = new DateTimeOffset(2026, 12, 1, 10, 30, 0, TimeSpan.Zero);
+        var e = Samples.Make("e1", client: "acme", urgency: 90, at: at);
+        await store.Events.UpsertAsync([e], CancellationToken.None);
+
+        await store.Events.UpsertAsync([e with { ClientId = "zed", At = at.AddHours(5), UrgencyHint = 5 }], CancellationToken.None);
+        var ranked = await store.Events.RankedInputsAsync(at.AddDays(-1), CancellationToken.None);
+
+        Assert.Equal(["zed"], ranked.Select(r => r.ClientId));
+        Assert.Equal(5, ranked[0].MaxUrgencyHint);
+    }
+
+    [Fact]
+    public async Task Rollup_IncrementalMatchesRebuild_AndHandlesUnalignedWindow()
+    {
+        var (t, store) = await NewAsync();
+        using var _ = t;
+        var t0 = new DateTimeOffset(2026, 12, 1, 10, 15, 0, TimeSpan.Zero);
+        await store.Events.UpsertAsync(
+            Enumerable.Range(0, 40).Select(i => Samples.Make("p" + i, client: i % 3 == 0 ? "acme" : "zed", kind: i % 5 == 0 ? Kind.Alert : Kind.Message, urgency: i, at: t0.AddMinutes(i * 17))).ToList(),
+            CancellationToken.None);
+        var since = t0.AddMinutes(100);
+
+        var incremental = await store.Events.RankedInputsAsync(since, CancellationToken.None);
+        await store.Events.RebuildRollupAsync(CancellationToken.None);
+        var rebuilt = await store.Events.RankedInputsAsync(since, CancellationToken.None);
+
+        Assert.Equal(rebuilt, incremental);
+        var expected = Enumerable.Range(0, 40).Where(i => t0.AddMinutes(i * 17) >= since).ToList();
+        Assert.Equal(expected.Count, incremental.Sum(r => r.EventCount));
+    }
 }

@@ -54,7 +54,7 @@ public static partial class ClientConfigValidator
         ClientConfigDto? dto = null;
         try
         {
-            dto = new DeserializerBuilder().WithNamingConvention(UnderscoredNamingConvention.Instance).Build().Deserialize<ClientConfigDto>(yaml);
+            dto = new DeserializerBuilder().IgnoreUnmatchedProperties().WithNamingConvention(UnderscoredNamingConvention.Instance).Build().Deserialize<ClientConfigDto>(yaml);
         }
         catch (YamlException ex)
         {

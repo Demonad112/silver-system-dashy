@@ -27,6 +27,17 @@ CREATE INDEX ix_events_client_time ON events (client_id, occurred_at);
 CREATE INDEX ix_events_rank ON events (occurred_at, client_id, kind, urgency_hint);
 CREATE INDEX ix_events_pointer ON events (source, pointer_scheme, pointer_id);
 
+-- Hourly per-client rollup, maintained by EventRepository; keeps ranked-input queries O(buckets) not O(events).
+CREATE TABLE event_rollup (
+    client_id    TEXT NOT NULL,
+    bucket       INTEGER NOT NULL,
+    event_count  INTEGER NOT NULL,
+    alert_count  INTEGER NOT NULL,
+    max_urgency  INTEGER NOT NULL,
+    latest_at    INTEGER NOT NULL,
+    PRIMARY KEY (client_id, bucket)
+) WITHOUT ROWID;
+
 CREATE TABLE state (
     key         TEXT PRIMARY KEY,
     value       TEXT NOT NULL,

@@ -108,7 +108,7 @@ public class MigratorTests
             cols.Add(r.GetString(0));
         }
 
-        Assert.Empty(cols.Where(c => new[] { "body", "attachment", "html", "content", "raw" }.Any(f => c.Contains(f, StringComparison.OrdinalIgnoreCase))));
+        Assert.DoesNotContain(cols, c => new[] { "body", "attachment", "html", "content", "raw" }.Any(f => c.Contains(f, StringComparison.OrdinalIgnoreCase)));
         Assert.Contains("events.subject_ct", cols);
     }
 }

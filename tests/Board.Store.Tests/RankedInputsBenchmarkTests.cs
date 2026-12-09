@@ -51,6 +51,8 @@ public class RankedInputsBenchmarkTests(ITestOutputHelper output)
             await tx.CommitAsync();
         }
 
+        await store.Events.RebuildRollupAsync(CancellationToken.None);
+
         // Warm the page cache once, then measure.
         await store.Events.RankedInputsAsync(start, CancellationToken.None);
         var sw = Stopwatch.StartNew();

@@ -1,5 +1,6 @@
 using System.Reflection;
 using Board.Core.Events;
+using Pointer = Board.Core.Events.Pointer;
 
 namespace Board.Core.Tests;
 
