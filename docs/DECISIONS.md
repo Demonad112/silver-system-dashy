@@ -152,6 +152,14 @@ IDs D100-D119 are reserved for B05 so parallel B06/B07 additions never collide.
 | D122 | 2026-12-09 | B06d | `board-cli audit verify|anchor` reads `audit-key`/`audit-hmac-key` from the same `ISecretStore` as `BoardRuntime` (Credential Manager on Windows) through a read-only `ExistingSecretKeyProvider`; it never creates keys or the database (exit 2 with the fix). DPAPI key-file support is dropped: B04 moved the runtime to Credential Manager before any release, so no shipped data uses key files. `DpapiKeyProvider` stays in Board.Core, unused | One key source; a CLI that silently minted keys would "verify" an empty log | A pre-B04 log turns up |
 | D123 | 2026-12-09 | B06d | "Unmatched mail" = stored `Source.Mail` events with no client in the last 30 days (`BoardWebOptions.UnmatchedWindow`). Board shows the count linked to `/unmatched` (pointer + receive time, newest first, max 200, audited `view board:unmatched`). A subject is shown only at `/unmatched/{id}` after a fail-closed `view mail.subject event=<id>` entry (503 if the audit write fails), like D108. Demo mode serves three synthetic items | Make a missing client domain visible without exposing subjects in a list | Bulk assign-to-client |
 
+## C03 decisions (chore: ops hygiene)
+
+| ID | Date | Batch | Choice | Reason | Revisit when |
+|---|---|---|---|---|---|
+| D124 | 2026-12-09 | C03 | Central package management: `Directory.Packages.props` holds every NuGet version (`ManagePackageVersionsCentrally`), csproj files carry none; versions unchanged; CI's setup-dotnet cache key now includes the props file | One place to bump, and Dependabot groups move every project together | A project needs a different version (use `VersionOverride`, logged) |
+| D125 | 2026-12-09 | C03 | Key backup = password manager per key (`docs/runbooks/key-backup-restore.md`), data files in the normal encrypted backup, kept apart. PowerShell `CredRead`/`CredWrite` helpers write UTF-8 like `CredentialManagerSecretStore`; no in-app export verb in V1 | Credential Manager does not survive a reinstall or new PC; an export verb would be a new path for key material leaving the store | B14 backup/restore work |
+| D126 | 2026-12-09 | C03 | The M365 runbook no longer uses `cmdkey` for `mail-graph-client-secret`: cmdkey stores UTF-16 while the board reads UTF-8, so the secret would be garbled. It now uses `Set-BoardSecret` | Doc bug found while writing D125 | The secret store learns to detect UTF-16 blobs |
+
 ## C04 decisions (chore: e2e keyboard race)
 
 | ID | Date | Batch | Choice | Reason | Revisit when |
