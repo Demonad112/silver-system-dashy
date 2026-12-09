@@ -1,7 +1,7 @@
 # Handoff: B06d-ops-hygiene
 
 - **Batch:** B06d ops hygiene: the remaining two items from the B05/B06b review
-- **PR:** see `docs/HANDOFF/INDEX.md`
+- **PR:** [#26](https://github.com/Demonad112/silver-system-dashy/pull/26)
 - **Merged commit:** pending
 - **Date:** 2026-12-09
 
