@@ -1,0 +1,14 @@
+bin/
+obj/
+out/
+TestResults/
+coverage/
+*.user
+.vs/
+.idea/
+*.db
+*.db-shm
+*.db-wal
+secrets*
+dev/data/
+testdata/corpus-real/

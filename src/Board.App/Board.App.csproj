@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <AssemblyName>board</AssemblyName>
+    <RootNamespace>Board.App</RootNamespace>
+    <Version>0.0.1</Version>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Board.Core\Board.Core.csproj" />
+  </ItemGroup>
+</Project>
