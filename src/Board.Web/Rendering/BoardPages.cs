@@ -130,11 +130,18 @@ public sealed class BoardPages(BoardWebOptions options)
             .ToString();
     }
 
-    public string RankedBody(RankedBoard board)
+    /// <param name="board">The ranked board.</param>
+    /// <param name="unmatchedMail">Unmatched mail count for the window (B06d); null leaves the line out.</param>
+    public string RankedBody(RankedBoard board, int? unmatchedMail = null)
     {
         ArgumentNullException.ThrowIfNull(board);
         var h = new Html();
         h.Raw("<h1>Needs me today <span class=\"sub\">as of ").Text(Html.Time(board.AsOf, options.TimeZone)).Line("</span></h1>");
+        if (unmatchedMail is { } count)
+        {
+            h.Raw(UnmatchedCountLine(count, (int)Math.Round(options.UnmatchedWindow.TotalDays)));
+        }
+
         h.Raw("<section aria-labelledby=\"needs-h\"><h2 id=\"needs-h\">Red and amber (").Text(Count(board.NeedsMe.Count)).Line(")</h2>");
         if (board.NeedsMe.Count == 0)
         {
@@ -335,6 +342,70 @@ public sealed class BoardPages(BoardWebOptions options)
         h.Raw("<section aria-labelledby=\"vault-h\"><h2 id=\"vault-h\">Timeline, last ").Text(days).Line(" days (read-only)</h2>");
         TimelineList(h, items, showClient: false);
         return h.Line("</section>").ToString();
+    }
+
+    /// <summary>The ranked view's "Unmatched mail" line: a link to the list when there is any, plain text otherwise.</summary>
+    public static string UnmatchedCountLine(int count, int days = 30)
+    {
+        var label = $"Unmatched mail (last {days.ToString(CultureInfo.InvariantCulture)} days): ";
+        var h = new Html().Raw("<p class=\"unmatched\">");
+        if (count > 0)
+        {
+            h.Raw("<a href=\"/unmatched\">").Text(label + count.ToString(CultureInfo.InvariantCulture)).Raw("</a>");
+        }
+        else
+        {
+            h.Text(label + "none");
+        }
+
+        return h.Line("</p>").ToString();
+    }
+
+    /// <summary>Unmatched mail list: time and pointer per row, no subject (B06d).</summary>
+    public string UnmatchedBody(IReadOnlyList<UnmatchedMail> items, int total)
+    {
+        ArgumentNullException.ThrowIfNull(items);
+        var days = ((int)Math.Round(options.UnmatchedWindow.TotalDays)).ToString(CultureInfo.InvariantCulture);
+        var h = new Html();
+        h.Raw("<h1>Unmatched mail <span class=\"sub\">last ").Text(days).Line(" days</span></h1>")
+            .Line("<p>Mail from senders that match no client file (or more than one). Add the sender's domain to a client YAML file to put it on that client's board. Subjects stay encrypted until you open one; each opening is audited.</p>");
+        if (items.Count == 0)
+        {
+            return h.Line("<p class=\"empty\">No unmatched mail.</p>").ToString();
+        }
+
+        if (total > items.Count)
+        {
+            h.Raw("<p>Showing the newest ").Text(Count(items.Count)).Raw(" of ").Text(Count(total)).Line(".</p>");
+        }
+
+        h.Line("<table class=\"unmatched-list\">")
+            .Line("<caption>Unmatched mail, newest first</caption>")
+            .Line("<thead><tr><th scope=\"col\">Received</th><th scope=\"col\">Message pointer</th><th scope=\"col\">Subject</th></tr></thead>")
+            .Line("<tbody>");
+        foreach (var m in items)
+        {
+            h.Raw("<tr data-nav-row><td>").Text(Html.Time(m.At, options.TimeZone)).Raw("</td><td><code>").Text(m.PointerId).Raw("</code></td><td><a")
+                .Attr("href", $"/unmatched/{Html.UrlSegment(m.EventId)}").Raw(">Show subject<span class=\"visually-hidden\"> of ").Text(m.PointerId).Line("</span></a></td></tr>");
+        }
+
+        return h.Line("</tbody>").Line("</table>").ToString();
+    }
+
+    /// <summary>One unmatched mail with its decrypted subject (shown only after an audit entry).</summary>
+    public string UnmatchedSubjectBody(UnmatchedMail item, string subject)
+    {
+        ArgumentNullException.ThrowIfNull(item);
+        ArgumentNullException.ThrowIfNull(subject);
+        return new Html()
+            .Line("<h1>Unmatched mail</h1>")
+            .Line("<dl class=\"unmatched-item\">")
+            .Raw("<dt>Received</dt><dd>").Text(Html.Time(item.At, options.TimeZone)).Line("</dd>")
+            .Raw("<dt>Message pointer</dt><dd><code>").Text(item.PointerId).Line("</code></dd>")
+            .Raw("<dt>Subject</dt><dd>").Text(subject).Line("</dd>")
+            .Line("</dl>")
+            .Line("<p><a href=\"/unmatched\">Back to unmatched mail</a></p>")
+            .ToString();
     }
 
     public static string NotFoundBody(string what) =>

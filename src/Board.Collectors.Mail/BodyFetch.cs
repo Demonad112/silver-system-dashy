@@ -41,7 +41,7 @@ public sealed class AuditedBodyFetcher : IBodyFetcher
     }
 }
 
-/// <summary>Graph mode: looks the message up by Message-ID and asks for the plain-text body only.</summary>
+/// <summary>Graph mode: looks the message up by Message-ID and asks for the plain-text body only (interactive retry policy).</summary>
 public sealed class GraphBodyFetcher : IBodyFetcher
 {
     private readonly GraphTransport _transport;
@@ -60,7 +60,8 @@ public sealed class GraphBodyFetcher : IBodyFetcher
         var uri = new Uri(
             $"{GraphTransport.GraphRoot}v1.0/users/{Uri.EscapeDataString(_settings.Mailbox)}/messages" +
             $"?$filter={Uri.EscapeDataString(filter)}&$select=body&$top=1");
-        using var doc = await _transport.GetJsonAsync(uri, ["outlook.body-content-type=\"text\""], ct).ConfigureAwait(false);
+        // The owner is waiting on this: fail fast on throttling instead of sharing the collector's retry budget.
+        using var doc = await _transport.GetJsonAsync(uri, ["outlook.body-content-type=\"text\""], GraphRetryOptions.Interactive, ct).ConfigureAwait(false);
         if (doc.RootElement.TryGetProperty("value", out var value) && value.ValueKind == JsonValueKind.Array)
         {
             foreach (var item in value.EnumerateArray())

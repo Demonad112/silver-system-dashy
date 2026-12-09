@@ -1,3 +1,4 @@
+using Board.Core.Security;
 using Board.Store;
 
 namespace Board.Audit;
@@ -38,6 +39,13 @@ public static class AuditCommands
             return 2;
         }
 
+        if (!File.Exists(db))
+        {
+            // verify/anchor are read-only: never create an empty log (and keys) where none exists.
+            await error.WriteLineAsync($"audit {verb} failed: no audit database at {db}").ConfigureAwait(false);
+            return 2;
+        }
+
         try
         {
             using var log = await AuditLog.OpenAsync(db, env.DbKeyFor(db), env.HmacKeyFor(db), env.Clock, ct).ConfigureAwait(false);
@@ -60,7 +68,7 @@ public static class AuditCommands
             await output.WriteLineAsync($"FAILED at entry {status.FirstBadIndex}: {status.Reason}").ConfigureAwait(false);
             return 1;
         }
-        catch (Exception ex) when (ex is IOException or AuditWriteException or FormatException or StoreAccessException or UnauthorizedAccessException or PlatformNotSupportedException)
+        catch (Exception ex) when (ex is IOException or AuditWriteException or FormatException or StoreAccessException or KeyUnavailableException or UnauthorizedAccessException or PlatformNotSupportedException)
         {
             await error.WriteLineAsync($"audit {verb} failed: {ex.Message}").ConfigureAwait(false);
             return 2;

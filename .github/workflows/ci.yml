@@ -25,7 +25,9 @@ jobs:
         with:
           global-json-file: global.json
           cache: true
-          cache-dependency-path: "**/*.csproj"
+          cache-dependency-path: |
+            **/*.csproj
+            Directory.Packages.props
       - name: Restore
         run: dotnet restore
       - name: Build
@@ -60,7 +62,9 @@ jobs:
         with:
           global-json-file: global.json
           cache: true
-          cache-dependency-path: "**/*.csproj"
+          cache-dependency-path: |
+            **/*.csproj
+            Directory.Packages.props
       - name: Publish single-file exe
         run: dotnet publish src/Board.App -c Release -r win-x64 -p:PublishSingleFile=true --self-contained -o out
       - name: Smoke-run published exe

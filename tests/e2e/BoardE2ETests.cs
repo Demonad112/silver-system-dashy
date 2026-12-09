@@ -8,7 +8,7 @@ namespace Board.E2E.Tests;
 [Collection(BoardCollection.Name)]
 public sealed class BoardE2ETests(BoardFixture fx)
 {
-    public static TheoryData<string> Views => new() { "/", "/timeline", "/tiles" };
+    public static TheoryData<string> Views => new() { "/", "/timeline", "/tiles", "/unmatched", "/unmatched/demo-unmatched-1" };
 
     private string Origin => $"http://127.0.0.1:{fx.Host.Port}";
 
@@ -58,31 +58,39 @@ public sealed class BoardE2ETests(BoardFixture fx)
         var (context, page, _, _) = await fx.OpenAsync();
         await using var _c = context;
 
+        // Each wait is armed before its key press: the keydown handler navigates synchronously, so the navigation can
+        // commit before PressAsync returns, and a waiter started afterwards can miss it (C04, D127).
+        var navigation1 = page.WaitForURLAsync(Origin + "/timeline");
         await page.Keyboard.PressAsync("2");
-        await page.WaitForURLAsync(Origin + "/timeline");
+        await navigation1;
+        var navigation2 = page.WaitForURLAsync(Origin + "/tiles");
         await page.Keyboard.PressAsync("3");
-        await page.WaitForURLAsync(Origin + "/tiles");
+        await navigation2;
+        var navigation3 = page.WaitForURLAsync(Origin + "/");
         await page.Keyboard.PressAsync("1");
-        await page.WaitForURLAsync(Origin + "/");
+        await navigation3;
 
         await page.Keyboard.PressAsync("j");
         await page.Keyboard.PressAsync("j");
         await page.Keyboard.PressAsync("k");
         var selectedName = await page.Locator(".row.is-selected a.name").InnerTextAsync();
+        var navigation4 = page.WaitForURLAsync(new System.Text.RegularExpressions.Regex("/clients/"));
         await page.Keyboard.PressAsync("Enter");
-        await page.WaitForURLAsync(new System.Text.RegularExpressions.Regex("/clients/"));
+        await navigation4;
         Assert.StartsWith(selectedName, await page.Locator("h1").InnerTextAsync(), StringComparison.Ordinal);
 
         await page.Keyboard.PressAsync("/");
         await page.Keyboard.TypeAsync("view: tiles");
+        var navigation5 = page.WaitForURLAsync(Origin + "/tiles");
         await page.Keyboard.PressAsync("Enter");
-        await page.WaitForURLAsync(Origin + "/tiles");
+        await navigation5;
 
         await page.Keyboard.PressAsync("/");
         var target = (await page.Locator("#palette-list a[href^='/clients/']").First.InnerTextAsync()).Trim();
         await page.Keyboard.TypeAsync(target);
+        var navigation6 = page.WaitForURLAsync(new System.Text.RegularExpressions.Regex("/clients/"));
         await page.Keyboard.PressAsync("Enter");
-        await page.WaitForURLAsync(new System.Text.RegularExpressions.Regex("/clients/"));
+        await navigation6;
         Assert.StartsWith(target, await page.Locator("h1").InnerTextAsync(), StringComparison.Ordinal);
 
         if (await page.Locator("#snooze-reason").CountAsync() == 1)
@@ -138,7 +146,8 @@ public sealed class BoardE2ETests(BoardFixture fx)
         var (context, page, requests, csp) = await fx.OpenAsync();
         await using var _c = context;
 
-        foreach (var path in new[] { "/", "/timeline", "/timeline?noise=1", "/tiles" })
+        // The client link below is clicked on the last page visited, so a board view comes last.
+        foreach (var path in new[] { "/unmatched", "/unmatched/demo-unmatched-1", "/", "/timeline", "/timeline?noise=1", "/tiles" })
         {
             await page.GotoAsync(Origin + path);
         }

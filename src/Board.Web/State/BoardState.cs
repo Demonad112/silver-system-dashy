@@ -11,8 +11,26 @@ public sealed record ClientNote(string ClientId, DateTimeOffset At, string Text)
 /// <summary>Validation failure for user input; the message is safe to show.</summary>
 public sealed class BoardInputException(string message) : Exception(message);
 
-/// <summary>Snoozes held in memory (persisted by a later batch). Thread-safe, instance state only.</summary>
-public sealed class SnoozeStore
+/// <summary>Where snoozes live. Live mode persists them in the encrypted store (B06d); demo mode keeps them in memory.</summary>
+public interface ISnoozeStore
+{
+    public Task SetAsync(Snooze snooze, CancellationToken ct);
+
+    public Task<bool> ClearAsync(string clientId, CancellationToken ct);
+
+    public Task<IReadOnlyDictionary<string, Snooze>> ActiveAsync(DateTimeOffset asOf, CancellationToken ct);
+}
+
+/// <summary>Where client notes live. Live mode persists them encrypted in the store (B06d); demo mode keeps them in memory.</summary>
+public interface INoteStore
+{
+    public Task AddAsync(ClientNote note, CancellationToken ct);
+
+    public Task<IReadOnlyList<ClientNote>> ForAsync(string clientId, CancellationToken ct);
+}
+
+/// <summary>Snoozes held in memory (demo data and tests) plus the input rules every store shares. Thread-safe, instance state only.</summary>
+public sealed class SnoozeStore : ISnoozeStore
 {
     public const int MinReasonLength = 3;
     public const int MaxReasonLength = 200;
@@ -47,10 +65,20 @@ public sealed class SnoozeStore
 
     public IReadOnlyDictionary<string, Snooze> Active(DateTimeOffset asOf) =>
         snoozes.Values.Where(s => s.Until > asOf).ToDictionary(s => s.ClientId, StringComparer.Ordinal);
+
+    Task ISnoozeStore.SetAsync(Snooze snooze, CancellationToken ct)
+    {
+        Set(snooze);
+        return Task.CompletedTask;
+    }
+
+    Task<bool> ISnoozeStore.ClearAsync(string clientId, CancellationToken ct) => Task.FromResult(Clear(clientId));
+
+    Task<IReadOnlyDictionary<string, Snooze>> ISnoozeStore.ActiveAsync(DateTimeOffset asOf, CancellationToken ct) => Task.FromResult(Active(asOf));
 }
 
-/// <summary>Client notes held in memory (persisted encrypted by a later batch).</summary>
-public sealed class NoteStore
+/// <summary>Client notes held in memory (demo data and tests) plus the input rules every store shares.</summary>
+public sealed class NoteStore : INoteStore
 {
     public const int MaxLength = 1000;
 
@@ -75,6 +103,14 @@ public sealed class NoteStore
 
     public IReadOnlyList<ClientNote> For(string clientId) =>
         notes.TryGetValue(clientId, out var q) ? q.OrderByDescending(n => n.At).ToList() : [];
+
+    Task INoteStore.AddAsync(ClientNote note, CancellationToken ct)
+    {
+        Add(note);
+        return Task.CompletedTask;
+    }
+
+    Task<IReadOnlyList<ClientNote>> INoteStore.ForAsync(string clientId, CancellationToken ct) => Task.FromResult(For(clientId));
 }
 
 /// <summary>Privacy lock seen by the UI. The app host adapts B04's <c>SessionLock</c> to this.</summary>

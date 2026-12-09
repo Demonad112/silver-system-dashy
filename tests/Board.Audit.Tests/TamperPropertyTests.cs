@@ -1,10 +1,11 @@
 using FsCheck;
+using FsCheck.Fluent;
 
 namespace Board.Audit.Tests;
 
 /// <summary>
 /// FsCheck-generated random chains (length, position, column) per tamper class: verify must fail at exactly the first affected entry.
-/// FsCheck 2.x [Property] cannot await, so cases are drawn from its generators and asserted in async facts.
+/// Cases are drawn from FsCheck 3 generators (Fluent API) and asserted in async facts, so each tamper class runs a fixed number of cases.
 /// </summary>
 public class TamperPropertyTests
 {
@@ -92,7 +93,7 @@ public class TamperPropertyTests
     }
 
     private static IEnumerable<(byte A, byte B, byte C)> Draw() =>
-        Gen.Sample(100, Cases, Gen.Three(Arb.Generate<byte>())).Select(t => (t.Item1, t.Item2, t.Item3));
+        Gen.Sample(Gen.Three(ArbMap.Default.GeneratorFor<byte>()), numberOfSamples: Cases, size: 100).Select(t => (t.Item1, t.Item2, t.Item3));
 
     private static void AssertFailedAt(AuditStatus status, long expected, string label)
     {
