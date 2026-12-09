@@ -1,11 +1,23 @@
 using System.Reflection;
+using Board.Audit;
 using Board.Core;
+using Board.Platform.Collectors;
+using Board.Platform.Hosting;
+using Board.Platform.Secrets;
+using Board.Platform.Startup;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace Board.App;
 
 public static class Program
 {
-    public static int Main(string[] args)
+    public static int Main(string[] args) => RunAsync(args, CancellationToken.None).GetAwaiter().GetResult();
+
+    /// <summary>
+    /// Composition root. Flags: <c>--version</c>, <c>--check</c> (start, report, stop: smoke test),
+    /// <c>--data-dir &lt;p&gt;</c>, <c>--config-dir &lt;p&gt;</c>. Later batches add their own flags and one DI line each.
+    /// </summary>
+    public static async Task<int> RunAsync(string[] args, CancellationToken external)
     {
         if (args.Contains("--version"))
         {
@@ -13,8 +25,21 @@ public static class Program
             return 0;
         }
 
-        Console.Error.WriteLine($"{BoardInfo.ProductName}: no host yet (B00 skeleton). Use --version.");
-        return 2;
+        using var cts = CancellationTokenSource.CreateLinkedTokenSource(external);
+        ConsoleCancelEventHandler onCancel = (_, e) =>
+        {
+            e.Cancel = true;
+            cts.Cancel();
+        };
+        Console.CancelKeyPress += onCancel;
+        try
+        {
+            return await HostAsync(args, cts.Token).ConfigureAwait(false);
+        }
+        finally
+        {
+            Console.CancelKeyPress -= onCancel;
+        }
     }
 
     public static string GetVersion()
@@ -23,5 +48,65 @@ public static class Program
         var version = attr?.InformationalVersion ?? "0.0.0";
         var plus = version.IndexOf('+', StringComparison.Ordinal);
         return plus >= 0 ? version[..plus] : version;
+    }
+
+    private static async Task<int> HostAsync(string[] args, CancellationToken ct)
+    {
+        var dataDir = ArgValue(args, "--data-dir") ?? BoardPaths.DefaultDataDirectory();
+        var paths = new BoardPaths(dataDir, ArgValue(args, "--config-dir") ?? BoardPaths.DefaultConfigDirectory(dataDir));
+        ISecretStore secrets = OperatingSystem.IsWindows() ? new CredentialManagerSecretStore() : new InMemorySecretStore();
+        if (!OperatingSystem.IsWindows())
+        {
+            await Console.Error.WriteLineAsync("dev mode: secrets are in memory only (data dir is throwaway). Windows uses Credential Manager.").ConfigureAwait(false);
+        }
+
+        using var runtime = await BoardRuntime.OpenAsync(paths, secrets, TimeProvider.System, ct).ConfigureAwait(false);
+        var services = new ServiceCollection();
+        services.AddBoardPlatform(runtime);
+        await using var provider = services.BuildServiceProvider();
+
+        foreach (var issue in runtime.ClientConfig.Issues)
+        {
+            await Console.Error.WriteLineAsync($"config: {issue.File}: {issue.Issue.Message}").ConfigureAwait(false);
+        }
+
+        foreach (var result in await provider.GetRequiredService<StartupChecks>().RunAsync(ct).ConfigureAwait(false))
+        {
+            if (result.Severity != CheckSeverity.Ok)
+            {
+                await Console.Error.WriteLineAsync($"warning: {result.Message}").ConfigureAwait(false);
+            }
+        }
+
+        await using var host = await LocalHost.StartAsync(
+            new LocalHostOptions(),
+            provider.GetRequiredService<SessionLock>(),
+            runtime.Audit,
+            mapRoutes: null,
+            ct).ConfigureAwait(false);
+        provider.GetRequiredService<ListenerRegistry>().Add(host.Listeners[0]);
+        Console.WriteLine($"{BoardInfo.ProductName} listening on {host.LaunchUri}");
+
+        if (args.Contains("--check"))
+        {
+            return 0;
+        }
+
+        try
+        {
+            await provider.GetRequiredService<CollectorHost>().RunAsync(ct).ConfigureAwait(false);
+        }
+        catch (OperationCanceledException)
+        {
+            // normal shutdown
+        }
+
+        return 0;
+    }
+
+    private static string? ArgValue(string[] args, string name)
+    {
+        var i = Array.IndexOf(args, name);
+        return i >= 0 && i + 1 < args.Length ? args[i + 1] : null;
     }
 }

@@ -1,0 +1,25 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+  </PropertyGroup>
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="YamlDotNet" Version="18.1.1" />
+    <PackageReference Include="System.Management" Version="10.0.0" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Board.Core\Board.Core.csproj" />
+    <ProjectReference Include="..\Board.Store\Board.Store.csproj" />
+    <ProjectReference Include="..\Board.Audit\Board.Audit.csproj" />
+    <ProjectReference Include="..\Board.Config\Board.Config.csproj" />
+    <ProjectReference Include="..\Board.Rules\Board.Rules.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <EmbeddedResource Include="..\..\config\network.yaml" LogicalName="config/network.yaml" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="Board.Platform.Tests" />
+  </ItemGroup>
+</Project>
