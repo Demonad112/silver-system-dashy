@@ -1,7 +1,7 @@
 # Handoff: B05-mail
 
 - **Batch:** B05 Mail collector
-- **PR:** https://github.com/Demonad112/silver-system-dashy/pull/15
+- **PR:** https://github.com/Demonad112/silver-system-dashy/pull/17
 - **Merged commit:** squash of the PR
 - **Date:** 2026-12-09
 
