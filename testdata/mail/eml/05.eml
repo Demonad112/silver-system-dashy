@@ -1,0 +1,14 @@
+Received: from relay.synthetic.example (relay.synthetic.example [192.0.2.10])
+ by collector.synthetic.example with SMTP;
+ Mon, 30 Nov 2026 16:20:00 +0000
+From: Front Desk <front@shared-office.example>
+To: collector@msp.example
+Subject: Question about
+ the wifi
+Date: Mon, 30 Nov 2026 16:19:00 +0000 (UTC)
+Message-ID: <m005.synthetic@shared-office.example>
+MIME-Version: 1.0
+Content-Type: text/plain; charset=utf-8
+
+zx-body-canary-05 which network
+Subject: zx-body-canary-fake-header

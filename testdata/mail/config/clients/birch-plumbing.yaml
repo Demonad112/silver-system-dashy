@@ -1,0 +1,6 @@
+id: birch-plumbing
+name: Birch Plumbing (synthetic)
+tier: strict
+domains:
+  - birch-plumbing.example
+  - shared-office.example

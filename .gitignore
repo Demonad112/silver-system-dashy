@@ -14,3 +14,4 @@ dev/data/
 testdata/corpus-real/
 config/clients/*.yaml
 !config/clients/_example.yaml
+/config/mail.yaml

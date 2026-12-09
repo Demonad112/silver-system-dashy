@@ -1,0 +1,9 @@
+id: alder-roofing
+name: Alder Roofing (synthetic)
+tier: standard
+domains:
+  - alder-roofing.example
+vip_senders:
+  - owner.alder@freemail.example
+keywords:
+  - payroll

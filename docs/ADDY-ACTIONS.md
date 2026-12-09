@@ -18,3 +18,6 @@ Until then the coordinator squash-merges with `gh api` after `ci` is green.
 
 ## A-004: Try the morning screen on your PC (B06, 2026-12-09)
 On Windows with the .NET 10 SDK, from the repo: `dotnet run --project src/Board.App -- --demo-data`. Confirm the board opens in its own window (Edge app mode) and that Lock (`l`) and Unlock work. Nothing else depends on this; if the window does not open, `--browser` uses your default browser.
+
+## A-005: Connect the collector mailbox (B05, 2026-12-09)
+Follow `docs/runbooks/m365-collector-setup.md`: shared mailbox + Bcc transport rule, app registration with a 6-month secret, RBAC for Applications scope (no tenant-wide Mail.Read consent), secret into Credential Manager, `config/mail.yaml`, `m365-graph` enabled in your `network.yaml`, then `board-cli doctor mail --online` and `board-cli collect --source mail --dry-run`. Non-blocking: until then mail is off (or use `mode: eml`).

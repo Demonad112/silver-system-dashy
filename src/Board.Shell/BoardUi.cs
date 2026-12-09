@@ -1,8 +1,11 @@
 using System.Diagnostics;
 using Board.Audit;
+using Board.Collectors.Mail;
 using Board.DemoData;
+using Board.Platform.Collectors;
 using Board.Platform.Exposure;
 using Board.Platform.Hosting;
+using Board.Rules.Scoring;
 using Board.Store;
 using Board.Web;
 using Board.Web.Model;
@@ -33,7 +36,17 @@ public static class BoardUi
         }
         else
         {
-            services.AddSingleton<IBoardDataSource>(new ConfiguredClientsSource(runtime.Store));
+            // B05 wire-up: real events from the store, and every ingest refreshes the board.
+            var rules = RulesLocator.Find(options.RulesDirectory);
+            services.AddSingleton<IBoardDataSource>(sp => new StoreBoardDataSource(
+                runtime.Store,
+                runtime.ClientConfig.Configs,
+                rules,
+                sp.GetRequiredService<IClassificationObserver>(),
+                sp.GetService<SenderHasher>()));
+            services.AddSingleton<IEventSink>(sp => new InvalidatingEventSink(
+                new StoreEventSink(runtime.Store.Events),
+                sp.GetRequiredService<BoardDataCache>()));
         }
 
         return services;

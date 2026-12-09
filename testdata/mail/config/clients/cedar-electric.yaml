@@ -1,0 +1,8 @@
+id: cedar-electric
+name: Cedar Electric (synthetic)
+tier: standard
+mode: mail-only
+domains:
+  - cedar-electric.example
+  - mail.cedar-group.example
+  - shared-office.example
