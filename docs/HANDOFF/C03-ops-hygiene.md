@@ -1,7 +1,7 @@
 # Handoff: C03-ops-hygiene
 
 - **Batch:** C03 chore: ops hygiene (the remaining two items from the B05/B06b review)
-- **PR:** see `docs/HANDOFF/INDEX.md`
+- **PR:** [#28](https://github.com/Demonad112/silver-system-dashy/pull/28)
 - **Merged commit:** pending
 - **Date:** 2026-12-09
 
