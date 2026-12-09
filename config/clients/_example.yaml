@@ -1,0 +1,17 @@
+# Example client config. Copy to config/clients/<id>.yaml (git-ignored). No secrets here: ever.
+# Secrets live in Credential Manager via ISecretStore. Unknown fields fail validation.
+id: example-plumbing          # lowercase letters, digits, hyphens
+name: Example Plumbing Ltd    # display name
+tier: standard                # strict | standard | mailonly (default: standard)
+mode: api                     # api | mail-only (default: api)
+vip: false
+domains:                      # mail domains that map to this client
+  - example.invalid
+vip_senders:                  # addresses whose mail is always high priority
+  - owner@example.invalid
+device_aliases:               # device keys used for alert/ticket correlation
+  - SRV-EX-01
+datto_site: example-site      # Datto site name (not an id or key)
+cw_company: EXAMPLE           # ConnectWise company identifier
+keywords:                     # client-specific urgency keywords
+  - "no dispatch"
