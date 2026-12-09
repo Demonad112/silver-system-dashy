@@ -1,7 +1,7 @@
 # Handoff: C02-dependabot-triage
 
 - **Batch:** C02 chore: Dependabot triage
-- **PR:** see INDEX row
+- **PR:** [#25](https://github.com/Demonad112/silver-system-dashy/pull/25)
 - **Merged commit:** squash of the PR
 - **Date:** 2026-12-09
 
