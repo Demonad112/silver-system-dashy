@@ -58,31 +58,39 @@ public sealed class BoardE2ETests(BoardFixture fx)
         var (context, page, _, _) = await fx.OpenAsync();
         await using var _c = context;
 
+        // Each wait is armed before its key press: the keydown handler navigates synchronously, so the navigation can
+        // commit before PressAsync returns, and a waiter started afterwards can miss it (C04, D127).
+        var navigation1 = page.WaitForURLAsync(Origin + "/timeline");
         await page.Keyboard.PressAsync("2");
-        await page.WaitForURLAsync(Origin + "/timeline");
+        await navigation1;
+        var navigation2 = page.WaitForURLAsync(Origin + "/tiles");
         await page.Keyboard.PressAsync("3");
-        await page.WaitForURLAsync(Origin + "/tiles");
+        await navigation2;
+        var navigation3 = page.WaitForURLAsync(Origin + "/");
         await page.Keyboard.PressAsync("1");
-        await page.WaitForURLAsync(Origin + "/");
+        await navigation3;
 
         await page.Keyboard.PressAsync("j");
         await page.Keyboard.PressAsync("j");
         await page.Keyboard.PressAsync("k");
         var selectedName = await page.Locator(".row.is-selected a.name").InnerTextAsync();
+        var navigation4 = page.WaitForURLAsync(new System.Text.RegularExpressions.Regex("/clients/"));
         await page.Keyboard.PressAsync("Enter");
-        await page.WaitForURLAsync(new System.Text.RegularExpressions.Regex("/clients/"));
+        await navigation4;
         Assert.StartsWith(selectedName, await page.Locator("h1").InnerTextAsync(), StringComparison.Ordinal);
 
         await page.Keyboard.PressAsync("/");
         await page.Keyboard.TypeAsync("view: tiles");
+        var navigation5 = page.WaitForURLAsync(Origin + "/tiles");
         await page.Keyboard.PressAsync("Enter");
-        await page.WaitForURLAsync(Origin + "/tiles");
+        await navigation5;
 
         await page.Keyboard.PressAsync("/");
         var target = (await page.Locator("#palette-list a[href^='/clients/']").First.InnerTextAsync()).Trim();
         await page.Keyboard.TypeAsync(target);
+        var navigation6 = page.WaitForURLAsync(new System.Text.RegularExpressions.Regex("/clients/"));
         await page.Keyboard.PressAsync("Enter");
-        await page.WaitForURLAsync(new System.Text.RegularExpressions.Regex("/clients/"));
+        await navigation6;
         Assert.StartsWith(target, await page.Locator("h1").InnerTextAsync(), StringComparison.Ordinal);
 
         if (await page.Locator("#snooze-reason").CountAsync() == 1)

@@ -1,6 +1,6 @@
 # Remaining work and suggested improvements (as of 2026-12-09)
 
-State: B00-B06b and B05 merged on `main`; B06c ([#19](https://github.com/Demonad112/silver-system-dashy/pull/19)) merged via #24. The board runs on demo data and on live mail (`StoreBoardDataSource`). Calls, Datto and ConnectWise collectors, the automation queue, reporting, widgets, seams and release hardening are not started.
+State: B00-B06d, B05 and chores C01-C04 merged on `main`; B06c ([#19](https://github.com/Demonad112/silver-system-dashy/pull/19)) merged via #24, B06d via #27. The board runs on demo data and on live mail (`StoreBoardDataSource`). Calls, Datto and ConnectWise collectors, the automation queue, reporting, widgets, seams and release hardening are not started.
 
 ## Priority order
 
@@ -8,11 +8,13 @@ State: B00-B06b and B05 merged on `main`; B06c ([#19](https://github.com/Demonad
 |---|---|---|---|---|
 | 1 | Fix the failed Dependabot PR #20 (FsCheck 3 compile break) | Mainline dependency gate (BUILD-PLAN 8.6) | XS | **Done in C01** (D114) |
 | 2 | Merge #19 (B06c review hardening) | Single-use launch code: the session token no longer sits on the Edge command line or in history. Bounds the audit de-dup set | XS (INDEX row rebase) | **Done** (via #24) |
-| 3 | Dependabot triage | Merge #21 (TestHost 10.0.16). Hold #22 (System.Management 11.x is the .NET 11 train; D116). Add `ignore` for semver-major on runtime-aligned `System.*`/`Microsoft.*` and `groups` so test tooling lands as one PR | S | **Done in C02** (D117, D118); #21 still open, red on the e2e keyboard test |
+| 3 | Dependabot triage | Merge #21 (TestHost 10.0.16). Hold #22 (System.Management 11.x is the .NET 11 train; D116). Add `ignore` for semver-major on runtime-aligned `System.*`/`Microsoft.*` and `groups` so test tooling lands as one PR | S | **Done in C02** (D117, D118). #21 closed as superseded by the grouped #29; its red e2e keyboard test was a test race, fixed in C04 (D127) |
 | 4 | Persist snoozes and notes (INBOX) | New migration in the B01 range; notes encrypted like subjects. Today a restart loses all snoozes and notes | M | **Done in B06d** (D120, D121) |
 | 5 | Align `board-cli audit verify` with the runtime's Credential Manager keys (INBOX, B14) | The CLI reads DPAPI key files while the app keeps audit keys in Credential Manager, so the real log can't be verified from the CLI | S | **Done in B06d** (D122) |
 | 6 | "Unmatched mail" count on the board (INBOX) | Mail from a domain missing in client YAML is stored but never shown | S | **Done in B06d** (D123) |
-| 7 | B07 Calls collector + quick-log | Spec criterion: call logged in <= 10 s; B11 needs it | M | Next |
+| 6a | C03 ops hygiene ([#28](https://github.com/Demonad112/silver-system-dashy/pull/28)) | Central package versions (`Directory.Packages.props`), key backup/restore runbook, cmdkey UTF-16 fix in the M365 runbook | S | **Done in C03** (D124-D126) |
+| 6b | C04 e2e keyboard race ([#30](https://github.com/Demonad112/silver-system-dashy/pull/30)) | `Keyboard_reaches_every_view...` timed out when the navigation committed before the waiter was armed; red CI on #21 and #28 | XS | **Done in C04** (D127) |
+| 7 | B07 Calls collector + quick-log | Spec criterion: call logged in <= 10 s; B11 needs it. Decisions from D130, migrations in the 0300 range | M | Next |
 | 8 | B08 Datto + B09 ConnectWise collectors (GET-only, fixtures) | Without them the board ranks on mail only | M + M | Open |
 | 9 | B10 Automation queue (draft-only, approvals bound to `rule_hash`) | Deps merged; startable now | L | Open |
 | 10 | B11 Reporting + onboarding | Needs B07; richer with B08/B09 | L | Open |

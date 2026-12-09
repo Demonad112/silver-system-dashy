@@ -24,3 +24,10 @@ Follow `docs/runbooks/m365-collector-setup.md`: shared mailbox + Bcc transport r
 
 ## A-006: Back up the board's keys (C03, 2026-12-09)
 After the first real run, follow `docs/runbooks/key-backup-restore.md`: copy the four `Board/*` keys into your password manager and the data files into your normal encrypted backup, kept separately. Note whether the PowerShell helpers worked as written; they have not been run on Windows in CI. If you stored the Graph client secret with `cmdkey` before this change, store it again with `Set-BoardSecret` (cmdkey writes UTF-16). Non-blocking, but losing `store-key` loses every stored event.
+
+## A-007: Delete stale branches (C04, 2026-12-09)
+The cloud proxy refused branch deletes and the repo-settings write (HTTP 403). Each branch's PR is merged or closed, and its content is on `main` through a successor PR (B05-mail -> B05-mail-r2, B06c -> #24, B06d-ops-hygiene -> C03 #28, upload-artifact v7 already in `ci.yml`). From a local clone:
+```
+git push origin --delete claude/confident-mendel-3wcqpc claude/practical-cannon-8ocion batch/B06c-review-hardening batch/B06d-ops-hygiene batch/C02-dependabot-triage batch/B05-mail batch/B01-core-store-clean dependabot/nuget/tests/Board.Audit.Tests/FsCheck.Xunit-3.6.0 dependabot/github_actions/actions/upload-artifact-7
+```
+`dependabot/nuget/src/Board.Platform/System.Management-11.0.1` is already gone. Then turn on Settings > General > "Automatically delete head branches" (also in A-003) so merged heads go away on their own.

@@ -159,3 +159,9 @@ IDs D100-D119 are reserved for B05 so parallel B06/B07 additions never collide.
 | D124 | 2026-12-09 | C03 | Central package management: `Directory.Packages.props` holds every NuGet version (`ManagePackageVersionsCentrally`), csproj files carry none; versions unchanged; CI's setup-dotnet cache key now includes the props file | One place to bump, and Dependabot groups move every project together | A project needs a different version (use `VersionOverride`, logged) |
 | D125 | 2026-12-09 | C03 | Key backup = password manager per key (`docs/runbooks/key-backup-restore.md`), data files in the normal encrypted backup, kept apart. PowerShell `CredRead`/`CredWrite` helpers write UTF-8 like `CredentialManagerSecretStore`; no in-app export verb in V1 | Credential Manager does not survive a reinstall or new PC; an export verb would be a new path for key material leaving the store | B14 backup/restore work |
 | D126 | 2026-12-09 | C03 | The M365 runbook no longer uses `cmdkey` for `mail-graph-client-secret`: cmdkey stores UTF-16 while the board reads UTF-8, so the secret would be garbled. It now uses `Set-BoardSecret` | Doc bug found while writing D125 | The secret store learns to detect UTF-16 blobs |
+
+## C04 decisions (chore: e2e keyboard race)
+
+| ID | Date | Batch | Choice | Reason | Revisit when |
+|---|---|---|---|---|---|
+| D127 | 2026-12-09 | C04 | E2E tests that trigger a navigation from a key press start `WaitForURLAsync` before the press (`var nav = page.WaitForURLAsync(url); await page.Keyboard.PressAsync(key); await nav;`). Same steps, assertions and timeouts. The work ran on the session branch `claude/beautiful-carson-j1uwn5` (as D115) | `app.js` navigates synchronously in keydown, so the navigation can commit before `PressAsync` returns and a waiter armed afterwards misses it. It failed 1 in 15 cold local runs and turned CI red on #21 and #28; after the fix, 40/40 | A new e2e test navigates by key or click: use the same pattern |
