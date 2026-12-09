@@ -4,6 +4,7 @@ using Board.Platform.Egress;
 using Board.Platform.Exposure;
 using Board.Platform.Secrets;
 using Board.Platform.Startup;
+using Board.Rules.Scoring;
 using Board.Store;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -25,6 +26,7 @@ public static class ServiceCollectionExtensions
         services.AddSingleton(runtime.Policy);
         services.AddSingleton(runtime.Secrets);
         services.AddSingleton<ListenerRegistry>();
+        services.AddSingleton<IClassificationObserver, AuditClassificationObserver>();
         services.AddSingleton<EgressGuard>();
         services.AddSingleton<EgressClientFactory>();
         services.AddSingleton<IEventSink>(sp => new StoreEventSink(sp.GetRequiredService<BoardStore>().Events));

@@ -14,6 +14,7 @@
     <ProjectReference Include="..\Board.Store\Board.Store.csproj" />
     <ProjectReference Include="..\Board.Audit\Board.Audit.csproj" />
     <ProjectReference Include="..\Board.Config\Board.Config.csproj" />
+    <ProjectReference Include="..\Board.Rules\Board.Rules.csproj" />
   </ItemGroup>
   <ItemGroup>
     <EmbeddedResource Include="..\..\config\network.yaml" LogicalName="config/network.yaml" />
