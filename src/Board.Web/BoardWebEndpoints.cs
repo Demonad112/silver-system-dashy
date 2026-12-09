@@ -34,8 +34,8 @@ public static class BoardWebEndpoints
         }
 
         services.TryAddSingleton(TimeProvider.System);
-        services.TryAddSingleton<SnoozeStore>();
-        services.TryAddSingleton<NoteStore>();
+        services.TryAddSingleton<ISnoozeStore, SnoozeStore>();
+        services.TryAddSingleton<INoteStore, NoteStore>();
         services.TryAddSingleton<IBoardLock, LockState>();
         services.TryAddSingleton<BoardDataCache>();
         services.TryAddSingleton<BoardHandlers>();

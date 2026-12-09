@@ -36,6 +36,9 @@ public static class BoardUi
         }
         else
         {
+            // B06d: snoozes and notes persist in the encrypted store (demo mode keeps them in memory, D121).
+            services.AddPersistedBoardState(runtime.Store);
+
             // B05 wire-up: real events from the store, and every ingest refreshes the board.
             var rules = RulesLocator.Find(options.RulesDirectory);
             services.AddSingleton<IBoardDataSource>(sp => new StoreBoardDataSource(

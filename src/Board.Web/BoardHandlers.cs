@@ -12,8 +12,8 @@ namespace Board.Web;
 /// </summary>
 public sealed class BoardHandlers(
     BoardDataCache cache,
-    SnoozeStore snoozes,
-    NoteStore notes,
+    ISnoozeStore snoozes,
+    INoteStore notes,
     IBoardLock lockState,
     IAuditLog audit,
     IExposureBudgetSource exposure,
@@ -34,7 +34,7 @@ public sealed class BoardHandlers(
         var ct = ctx.RequestAborted;
         var data = await cache.GetAsync(ct).ConfigureAwait(false);
         var now = clock.GetUtcNow();
-        var board = Ranker.Rank(data, snoozes.Active(now), now, opts.Window);
+        var board = Ranker.Rank(data, await snoozes.ActiveAsync(now, ct).ConfigureAwait(false), now, opts.Window);
         await audit.AppendViewAsync(new AuditRecord("view", "board:ranked", $"clients={board.NeedsMe.Count + board.Quiet.Count + board.Snoozed.Count}"), ct).ConfigureAwait(false);
         return BoardWebEndpoints.Page(pages.Page(Chrome("Ranked", "ranked", data), pages.RankedBody(board)));
     }
@@ -67,7 +67,7 @@ public sealed class BoardHandlers(
         var ct = ctx.RequestAborted;
         var data = await cache.GetAsync(ct).ConfigureAwait(false);
         var now = clock.GetUtcNow();
-        var board = Ranker.Rank(data, snoozes.Active(now), now, opts.Window);
+        var board = Ranker.Rank(data, await snoozes.ActiveAsync(now, ct).ConfigureAwait(false), now, opts.Window);
         await audit.AppendViewAsync(new AuditRecord("view", "board:tiles"), ct).ConfigureAwait(false);
         return BoardWebEndpoints.Page(pages.Page(Chrome("Tiles", "tiles", data), pages.TilesBody(board)));
     }
@@ -89,12 +89,12 @@ public sealed class BoardHandlers(
         }
 
         var now = clock.GetUtcNow();
-        var board = Ranker.Rank(data, snoozes.Active(now), now, opts.Window);
+        var board = Ranker.Rank(data, await snoozes.ActiveAsync(now, ct).ConfigureAwait(false), now, opts.Window);
         var ranked = board.NeedsMe.Concat(board.Quiet).FirstOrDefault(r => r.Client.Id == client.Id);
         var snoozed = board.Snoozed.FirstOrDefault(s => s.Client.Id == client.Id);
         var items = Ranker.Timeline(data, now, opts.VaultWindow, includeNoise: true, client.Id, opts.VaultLimit);
         await audit.AppendViewAsync(new AuditRecord("view", $"client:{client.Id}", $"items={items.Count}"), ct).ConfigureAwait(false);
-        var body = pages.ClientBody(client, ranked, snoozed, items, notes.For(client.Id), error);
+        var body = pages.ClientBody(client, ranked, snoozed, items, await notes.ForAsync(client.Id, ct).ConfigureAwait(false), error);
         return BoardWebEndpoints.Page(pages.Page(Chrome(client.Name, "", data), body), error is null ? StatusCodes.Status200OK : StatusCodes.Status400BadRequest);
     }
 
@@ -106,7 +106,7 @@ public sealed class BoardHandlers(
             _ = int.TryParse(form["hours"], System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out var hours);
             var snooze = SnoozeStore.Create(client.Id, hours, form["reason"], now);
             await audit.AppendAsync(new AuditRecord("snooze", $"client:{client.Id}", $"hours={hours};reason_len={snooze.Reason.Length}"), ct).ConfigureAwait(false);
-            snoozes.Set(snooze);
+            await snoozes.SetAsync(snooze, ct).ConfigureAwait(false);
         }).ConfigureAwait(false);
     }
 
@@ -116,7 +116,7 @@ public sealed class BoardHandlers(
         return await ClientActionAsync(ctx, id, async (client, _, _, ct) =>
         {
             await audit.AppendAsync(new AuditRecord("unsnooze", $"client:{client.Id}"), ct).ConfigureAwait(false);
-            snoozes.Clear(client.Id);
+            await snoozes.ClearAsync(client.Id, ct).ConfigureAwait(false);
         }).ConfigureAwait(false);
     }
 
@@ -127,7 +127,7 @@ public sealed class BoardHandlers(
         {
             var note = NoteStore.Create(client.Id, form["text"], now);
             await audit.AppendAsync(new AuditRecord("note.add", $"client:{client.Id}", $"len={note.Text.Length}"), ct).ConfigureAwait(false);
-            notes.Add(note);
+            await notes.AddAsync(note, ct).ConfigureAwait(false);
         }).ConfigureAwait(false);
     }
 
