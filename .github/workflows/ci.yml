@@ -1,0 +1,103 @@
+name: ci-pipeline
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  DOTNET_NOLOGO: true
+  DOTNET_CLI_TELEMETRY_OPTOUT: true
+
+jobs:
+  build-test:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+          cache: true
+          cache-dependency-path: "**/*.csproj"
+      - name: Restore
+        run: dotnet restore
+      - name: Build
+        run: dotnet build --no-restore -warnaserror -c Release
+      - name: Test with coverage
+        run: dotnet test --no-build -c Release --collect:"XPlat Code Coverage" --results-directory coverage
+      - name: Upload coverage
+        uses: actions/upload-artifact@v4
+        with:
+          name: coverage-cobertura
+          path: coverage/**/coverage.cobertura.xml
+          if-no-files-found: error
+      - name: Format check
+        run: dotnet format Board.sln --verify-no-changes
+      - name: Vulnerable packages (fail on High/Critical)
+        shell: bash
+        run: |
+          dotnet list Board.sln package --vulnerable --include-transitive | tee vuln.txt
+          if grep -E '>\s.*\s(High|Critical)\s' vuln.txt; then
+            echo "High/Critical vulnerable package found"
+            exit 1
+          fi
+
+  publish:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+          cache: true
+          cache-dependency-path: "**/*.csproj"
+      - name: Publish single-file exe
+        run: dotnet publish src/Board.App -c Release -r win-x64 -p:PublishSingleFile=true --self-contained -o out
+      - name: Smoke-run published exe
+        shell: bash
+        run: |
+          ./out/board.exe --version
+          ./out/board.exe --version | grep -E '^board [0-9]+\.[0-9]+\.[0-9]+'
+      - uses: actions/upload-artifact@v4
+        with:
+          name: board-win-x64
+          path: out/board.exe
+          if-no-files-found: error
+
+  secret-scan:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  workflow-lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: actionlint
+        run: |
+          bash <(curl -sSfL https://raw.githubusercontent.com/rhysd/actionlint/main/scripts/download-actionlint.bash)
+          ./actionlint -color
+
+  ci:
+    if: always()
+    needs: [build-test, publish, secret-scan, workflow-lint]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Require all jobs green
+        run: |
+          echo '${{ toJSON(needs) }}'
+          if [ "${{ contains(needs.*.result, 'failure') }}" = "true" ] || [ "${{ contains(needs.*.result, 'cancelled') }}" = "true" ] || [ "${{ contains(needs.*.result, 'skipped') }}" = "true" ]; then
+            exit 1
+          fi
