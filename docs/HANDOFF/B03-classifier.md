@@ -1,7 +1,7 @@
 # Handoff: B03-classifier
 
 - **Batch:** B03 Classifier + replay harness + synthetic corpus
-- **PR:** see `INDEX.md`
+- **PR:** https://github.com/Demonad112/silver-system-dashy/pull/11
 - **Merged commit:** squash of the B03 PR
 - **Date:** 2026-12-09
 
