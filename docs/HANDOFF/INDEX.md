@@ -13,4 +13,5 @@
 | B06c | review-hardening | MERGED | [#19](https://github.com/Demonad112/silver-system-dashy/pull/19) via [#24](https://github.com/Demonad112/silver-system-dashy/pull/24) | [B06c-review-hardening.md](B06c-review-hardening.md) |
 | C01 | fscheck3-roadmap | MERGED | [#23](https://github.com/Demonad112/silver-system-dashy/pull/23) | [C01-fscheck3-roadmap.md](C01-fscheck3-roadmap.md) |
 | C02 | dependabot-triage | MERGED | [#25](https://github.com/Demonad112/silver-system-dashy/pull/25) | [C02-dependabot-triage.md](C02-dependabot-triage.md) |
-| B06d | state-audit | OPEN | [#27](https://github.com/Demonad112/silver-system-dashy/pull/27) | [B06d-state-audit.md](B06d-state-audit.md) |
+| B06d | state-audit | MERGED | [#27](https://github.com/Demonad112/silver-system-dashy/pull/27) | [B06d-state-audit.md](B06d-state-audit.md) |
+| C04 | e2e-keyboard-race | OPEN | [#30](https://github.com/Demonad112/silver-system-dashy/pull/30) | [C04-e2e-keyboard-race.md](C04-e2e-keyboard-race.md) |
