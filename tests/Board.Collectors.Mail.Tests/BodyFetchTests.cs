@@ -44,6 +44,27 @@ public sealed class BodyFetchTests
     }
 
     [Fact]
+    public async Task Throttled_body_view_fails_fast_instead_of_waiting_out_the_collector_budget()
+    {
+        var graph = new FakeGraph().Enqueue(HttpStatusCode.TooManyRequests, retryAfter: TimeSpan.FromSeconds(10));
+        var fetcher = new GraphBodyFetcher(Fixtures.Transport(graph), Fixtures.Graph);
+        var ex = await Assert.ThrowsAsync<Board.Platform.Collectors.RateLimitedException>(() => fetcher.OpenAsync(M001, CancellationToken.None));
+        Assert.Equal(TimeSpan.FromSeconds(10), ex.RetryAfter);
+        Assert.Empty(graph.Delays);
+        Assert.Single(graph.Requests, r => r.Uri.Host == "graph.microsoft.com");
+    }
+
+    [Fact]
+    public async Task Body_view_retries_a_5xx_once_briefly_then_gives_up()
+    {
+        var graph = new FakeGraph().Enqueue(HttpStatusCode.ServiceUnavailable).Enqueue(HttpStatusCode.ServiceUnavailable);
+        var fetcher = new GraphBodyFetcher(Fixtures.Transport(graph), Fixtures.Graph);
+        await Assert.ThrowsAsync<Board.Collectors.Mail.Graph.GraphUnavailableException>(() => fetcher.OpenAsync(M001, CancellationToken.None));
+        Assert.Equal([TimeSpan.FromMilliseconds(500)], graph.Delays);
+        Assert.Equal(0, graph.Pending);
+    }
+
+    [Fact]
     public async Task Audit_failure_blocks_the_view()
     {
         var graph = new FakeGraph();

@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using System.Net;
 using System.Security.Cryptography;
 using System.Text;
@@ -32,7 +33,8 @@ public sealed record LocalHostOptions
 
 /// <summary>
 /// Kestrel on 127.0.0.1 only. Every request must carry a loopback Host, a loopback Origin (if any) and the session
-/// token (header <c>X-Board-Token</c> or cookie <c>board_session</c>; a GET with <c>?t=</c> sets the cookie once).
+/// token (header <c>X-Board-Token</c> or cookie <c>board_session</c>). The session token never goes in a URL: a GET with
+/// <c>?t=</c> carrying a single-use launch code from <see cref="IssueLaunchUri"/> sets the cookie and redirects without it.
 /// While locked, everything except unlock answers 423.
 /// </summary>
 public sealed class LocalHost : IAsyncDisposable
@@ -58,8 +60,12 @@ public sealed class LocalHost : IAsyncDisposable
 
     public Uri BaseUri => new($"http://127.0.0.1:{Port}/");
 
-    /// <summary>URL for the shell/browser to open: the one-time <c>?t=</c> bootstrap sets the cookie and redirects.</summary>
-    public Uri LaunchUri => new($"http://127.0.0.1:{Port}/?t={Uri.EscapeDataString(Token)}");
+    /// <summary>
+    /// A fresh URL for the shell/browser to open. Its <c>?t=</c> is a single-use launch code (not the session token):
+    /// the first GET with it sets the session cookie and redirects without it; any later use (Edge history, a copied
+    /// command line, a second paste) is refused with 401.
+    /// </summary>
+    public Uri IssueLaunchUri() => new($"http://127.0.0.1:{Port}/?t={Uri.EscapeDataString(_guard.IssueLaunchCode())}");
 
     public IReadOnlyList<string> Listeners => [$"127.0.0.1:{Port}"];
 
@@ -70,7 +76,7 @@ public sealed class LocalHost : IAsyncDisposable
         Action<WebApplication>? mapRoutes,
         CancellationToken ct)
     {
-        var token = options.SessionToken ?? Convert.ToBase64String(RandomNumberGenerator.GetBytes(32)).Replace('+', '-').Replace('/', '_').TrimEnd('=');
+        var token = options.SessionToken ?? NewSecret();
         var guard = new Guard(token, sessionLock, options.LockedHandler);
         var builder = WebApplication.CreateSlimBuilder();
         builder.Logging.ClearProviders();
@@ -120,11 +126,15 @@ public sealed class LocalHost : IAsyncDisposable
         await _app.DisposeAsync().ConfigureAwait(false);
     }
 
+    private static string NewSecret() =>
+        Convert.ToBase64String(RandomNumberGenerator.GetBytes(32)).Replace('+', '-').Replace('/', '_').TrimEnd('=');
+
     private sealed class Guard
     {
         private readonly byte[] _tokenHash;
         private readonly SessionLock _lock;
         private readonly Func<HttpContext, Task<bool>>? _lockedHandler;
+        private readonly ConcurrentDictionary<string, byte> _launchCodes = new(StringComparer.Ordinal);
 
         public Guard(string token, SessionLock sessionLock, Func<HttpContext, Task<bool>>? lockedHandler)
         {
@@ -137,6 +147,14 @@ public sealed class LocalHost : IAsyncDisposable
         public string Token { get; }
 
         public int Port { get; set; }
+
+        /// <summary>Mints a single-use launch code; only its SHA-256 is kept.</summary>
+        public string IssueLaunchCode()
+        {
+            var code = NewSecret();
+            _launchCodes[HashHex(code)] = 0;
+            return code;
+        }
 
         public async Task InvokeAsync(HttpContext ctx, RequestDelegate next)
         {
@@ -162,7 +180,7 @@ public sealed class LocalHost : IAsyncDisposable
             if (!TokenValid(presented))
             {
                 var bootstrap = request.Query["t"].ToString();
-                if (HttpMethods.IsGet(request.Method) && TokenValid(bootstrap))
+                if (HttpMethods.IsGet(request.Method) && bootstrap.Length > 0 && _launchCodes.TryRemove(HashHex(bootstrap), out _))
                 {
                     ctx.Response.Cookies.Append(CookieName, Token, new CookieOptions
                     {
@@ -208,6 +226,8 @@ public sealed class LocalHost : IAsyncDisposable
 
             return CryptographicOperations.FixedTimeEquals(SHA256.HashData(Encoding.UTF8.GetBytes(presented)), _tokenHash);
         }
+
+        private static string HashHex(string value) => Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(value)));
 
         private static Task DenyAsync(HttpContext ctx, int status)
         {

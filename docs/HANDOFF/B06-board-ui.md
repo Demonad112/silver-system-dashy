@@ -10,7 +10,7 @@ Windows 11 with the .NET 10 SDK, from the repo root:
 
 1. `git pull` on `main`.
 2. `dotnet run --project src/Board.App -- --demo-data`
-3. The console prints `Offline MSP Attention Board listening on http://127.0.0.1:<port>/?t=<token>` and opens the board in its own window (Edge app mode, D92). Add `--browser` to use your default browser instead. Stop with Ctrl+C in the console (closing the window leaves the server running).
+3. The console prints `Offline MSP Attention Board listening on http://127.0.0.1:<port>/` and opens the board in its own window (Edge app mode, D92). Add `--browser` to use your default browser instead. It also prints a `Reopen link (works once)`: paste it into a browser to get back in after closing the window; after that, restart the app (D95). Stop with Ctrl+C in the console (closing the window leaves the server running).
 
 Options: `--port 5077` fixes the port, `--no-open` only prints the URL (open it yourself), `--rules <dir>` points at another rules folder, `--data-dir <dir>` uses a scratch data folder instead of `%LOCALAPPDATA%\Board` (B04). Without `--demo-data` the board shows your configured clients (`config/clients/*.yaml`) with no events until collectors land (B05).
 

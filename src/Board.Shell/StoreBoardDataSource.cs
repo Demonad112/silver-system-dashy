@@ -15,7 +15,9 @@ namespace Board.Shell;
 /// Live board data (B05 wire-up): configured clients plus their stored pointer events from the last
 /// <see cref="Window"/>, classified with the rule set and correlated into threads. Each event is audited
 /// through <see cref="IClassificationObserver"/> the first time it is classified under a given rule hash in
-/// this process; reloads of already-audited events use an unobserved engine so the chain is not flooded.
+/// this process; reloads of already-audited events use an unobserved engine so the chain is not flooded. The
+/// audited set is trimmed to the events of the latest load, so it stays bounded by the window and a rule change drops
+/// every key of the old rule hash.
 /// </summary>
 public sealed class StoreBoardDataSource : IBoardDataSource
 {
@@ -48,13 +50,13 @@ public sealed class StoreBoardDataSource : IBoardDataSource
         var contexts = _configs.ToDictionary(c => c.Id, ToContext, StringComparer.Ordinal);
         var clients = await _store.Clients.ListAsync(ct).ConfigureAwait(false);
 
-        var events = new List<Event>();
-        foreach (var c in clients)
-        {
-            events.AddRange(await _store.Events.ListByClientAsync(c.Id, asOf - Window, ct).ConfigureAwait(false));
-        }
+        var known = clients.Select(c => c.Id).ToHashSet(StringComparer.Ordinal);
+        var events = (await _store.Events.ListAssignedSinceAsync(asOf - Window, ct).ConfigureAwait(false))
+            .Where(e => e.ClientId is not null && known.Contains(e.ClientId))
+            .ToList();
 
         var classified = new List<ClassifiedEvent>(events.Count);
+        var current = new HashSet<string>(StringComparer.Ordinal);
         await _gate.WaitAsync(ct).ConfigureAwait(false);
         try
         {
@@ -64,8 +66,12 @@ public sealed class StoreBoardDataSource : IBoardDataSource
                 var key = ruleSet.RuleHash + "|" + e.Id;
                 var engine = _audited.Contains(key) ? quiet : observed;
                 classified.Add(new ClassifiedEvent(e, engine.Classify(e, ctx, asOf)));
-                _audited.Add(key);
+                current.Add(key);
             }
+
+            // Keys outside this load (aged out of the window, or an old rule hash) can never match again: drop them.
+            _audited.Clear();
+            _audited.UnionWith(current);
         }
         finally
         {
@@ -81,6 +87,9 @@ public sealed class StoreBoardDataSource : IBoardDataSource
             asOf,
             Label);
     }
+
+    /// <summary>Audit keys held for de-duplication (tests check the set stays bounded).</summary>
+    public int AuditedKeyCount => _audited.Count;
 
     private ClientContext ToContext(ClientConfig c) => new(
         c.Id,
