@@ -25,8 +25,8 @@ public static class CorpusIo
         ArgumentNullException.ThrowIfNull(corpus);
         Directory.CreateDirectory(directory);
         var utf8 = new UTF8Encoding(false);
-        File.WriteAllText(Path.Combine(directory, ManifestFile), JsonSerializer.Serialize(corpus.Manifest, Pretty) + "\n", utf8);
-        File.WriteAllText(Path.Combine(directory, ClientsFile), JsonSerializer.Serialize(corpus.Clients, Pretty) + "\n", utf8);
+        File.WriteAllText(Path.Combine(directory, ManifestFile), Lf(JsonSerializer.Serialize(corpus.Manifest, Pretty)) + "\n", utf8);
+        File.WriteAllText(Path.Combine(directory, ClientsFile), Lf(JsonSerializer.Serialize(corpus.Clients, Pretty)) + "\n", utf8);
         var sb = new StringBuilder();
         foreach (var e in corpus.Events)
         {
@@ -35,6 +35,9 @@ public static class CorpusIo
 
         File.WriteAllText(Path.Combine(directory, EventsFile), sb.ToString(), utf8);
     }
+
+    /// <summary>Indented JSON uses the platform newline; the committed corpus is always LF.</summary>
+    private static string Lf(string text) => text.Replace("\r\n", "\n", StringComparison.Ordinal);
 
     public static Corpus Read(string directory)
     {
