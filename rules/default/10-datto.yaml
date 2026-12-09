@@ -1,0 +1,78 @@
+# Datto RMM alert rules. UrgencyHint carries the Datto priority (Critical 90, High 70, Moderate 40, Low 20, Information 0).
+rules:
+  - id: datto.priority-critical
+    description: Datto marked the alert Critical.
+    when: { sources: [datto], kinds: [alert], min_urgency_hint: 80 }
+    score: 60
+    reason: Datto priority Critical
+  - id: datto.priority-high
+    description: Datto marked the alert High.
+    when: { sources: [datto], kinds: [alert], min_urgency_hint: 60, max_urgency_hint: 79 }
+    score: 40
+    reason: Datto priority High
+  - id: datto.priority-moderate
+    description: Datto marked the alert Moderate.
+    when: { sources: [datto], kinds: [alert], min_urgency_hint: 30, max_urgency_hint: 59 }
+    score: 20
+    reason: Datto priority Moderate
+  - id: datto.priority-low
+    description: Datto marked the alert Low.
+    when: { sources: [datto], kinds: [alert], min_urgency_hint: 10, max_urgency_hint: 29 }
+    score: 10
+    reason: Datto priority Low
+  - id: datto.server-offline
+    description: A server, domain controller, file server, SQL or hypervisor host is offline.
+    when:
+      sources: [datto]
+      kinds: [alert]
+      subject_all: ['offline|unreachable', '\b(SRV|DC|FS|SQL|HV|NAS)-']
+    score: 50
+    reason: Server or infrastructure device offline
+  - id: datto.disk-critical
+    description: A disk is 90 percent full or more.
+    when:
+      sources: [datto]
+      kinds: [alert]
+      subject_all: ['disk', '(9\d|100)% full']
+    score: 20
+    reason: Disk nearly full
+  - id: datto.disk-warning
+    description: Disk usage warning.
+    when:
+      sources: [datto]
+      kinds: [alert]
+      subject_all: ['^\[Datto\] Warning', 'disk']
+    score: 25
+    reason: Disk usage warning
+  - id: datto.threat-detected
+    description: Antivirus or ransomware detection.
+    when:
+      sources: [datto]
+      kinds: [alert]
+      subject_any: ['threat detected', 'ransomware', 'malware']
+    score: 25
+    reason: Security product detected a threat
+  - id: datto.backup-failed
+    description: A backup job failed.
+    when:
+      sources: [datto]
+      kinds: [alert]
+      subject_any: ['backup (job )?failed']
+    score: 25
+    reason: Backup job failed
+  - id: datto.resolved
+    description: The alert already cleared.
+    when:
+      sources: [datto]
+      kinds: [alert]
+      subject_any: ['^\[Datto\] Resolved']
+    score: -40
+    reason: Alert already resolved
+  - id: datto.self-clearing
+    description: The alert reports it cleared on its own.
+    when:
+      sources: [datto]
+      kinds: [alert]
+      subject_any: ['resolved in \d+ min']
+    score: -30
+    reason: Self-clearing spike

@@ -1,0 +1,5 @@
+# Score cut-offs. Score is the clamped sum of fired rules (0..100).
+thresholds:
+  red: 70
+  amber: 40
+  info: 10

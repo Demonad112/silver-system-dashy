@@ -18,7 +18,12 @@ public static class Program
             return await AuditCommands.RunAsync(args[1..], AuditCliEnvironment.Default(), Console.Out, Console.Error, cts.Token).ConfigureAwait(false);
         }
 
-        await Console.Error.WriteLineAsync("usage: board-cli audit verify|anchor ...").ConfigureAwait(false);
+        if (args.Length > 0 && args[0] == "rules")
+        {
+            return CliRunner.Run(args, Console.Out, Console.Error, Directory.GetCurrentDirectory());
+        }
+
+        await Console.Error.WriteLineAsync("usage: board-cli audit verify|anchor ... | rules replay --corpus <dir> [--rules <dir>]").ConfigureAwait(false);
         return 2;
     }
 }

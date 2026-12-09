@@ -6,5 +6,7 @@
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="..\Board.Audit\Board.Audit.csproj" />
+    <ProjectReference Include="..\Board.Core\Board.Core.csproj" />
+    <ProjectReference Include="..\Board.Rules\Board.Rules.csproj" />
   </ItemGroup>
 </Project>
