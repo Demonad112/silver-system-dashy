@@ -1,0 +1,17 @@
+# Modifiers run last and look at the score so far.
+rules:
+  - id: aging.waiting-24h
+    description: A live ticket or message has waited more than 24 hours.
+    when:
+      kinds: [ticket, message]
+      min_age_hours: 24
+      min_score_so_far: 10
+    score: 25
+    reason: Waiting more than 24 hours
+  - id: client.vip
+    description: VIP client; nudges anything already scoring up.
+    when:
+      client_vip: true
+      min_score_so_far: 10
+    score: 10
+    reason: VIP client

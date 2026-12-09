@@ -1,0 +1,38 @@
+# ConnectWise ticket rules. UrgencyHint carries priority (P1 90, P2 70, P3 40, P4 10).
+rules:
+  - id: cw.priority-p1
+    description: P1 ticket.
+    when: { sources: [connectwise], kinds: [ticket], min_urgency_hint: 80 }
+    score: 70
+    reason: Ticket priority P1
+  - id: cw.priority-p2
+    description: P2 ticket.
+    when: { sources: [connectwise], kinds: [ticket], min_urgency_hint: 60, max_urgency_hint: 79 }
+    score: 45
+    reason: Ticket priority P2
+  - id: cw.priority-p3
+    description: P3 ticket.
+    when: { sources: [connectwise], kinds: [ticket], min_urgency_hint: 30, max_urgency_hint: 59 }
+    score: 25
+    reason: Ticket priority P3
+  - id: cw.priority-p4
+    description: P4 ticket.
+    when: { sources: [connectwise], kinds: [ticket], min_urgency_hint: 5, max_urgency_hint: 29 }
+    score: 10
+    reason: Ticket priority P4
+  - id: cw.client-replied
+    description: The client replied on a ticket, so the next move is ours.
+    when:
+      sources: [connectwise]
+      kinds: [ticket]
+      subject_any: ['client replied']
+    score: 20
+    reason: Client replied on ticket
+  - id: cw.closed
+    description: Closed ticket notification.
+    when:
+      sources: [connectwise]
+      kinds: [ticket]
+      subject_any: ['^Ticket #\d+ closed']
+    score: -60
+    reason: Ticket closed

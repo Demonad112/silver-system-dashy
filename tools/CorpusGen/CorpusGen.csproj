@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <RootNamespace>CorpusGen</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Board.Core\Board.Core.csproj" />
+    <ProjectReference Include="..\..\src\Board.Rules\Board.Rules.csproj" />
+  </ItemGroup>
+</Project>

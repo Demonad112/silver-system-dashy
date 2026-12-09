@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <AssemblyName>board-cli</AssemblyName>
+    <RootNamespace>Board.Cli</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Board.Core\Board.Core.csproj" />
+    <ProjectReference Include="..\Board.Rules\Board.Rules.csproj" />
+  </ItemGroup>
+</Project>

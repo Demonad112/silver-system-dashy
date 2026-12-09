@@ -1,0 +1,107 @@
+# Mail rules over subject text, sender and client context. Mail carries no urgency hint.
+rules:
+  - id: mail.bulk
+    description: Newsletters and marketing.
+    when:
+      sources: [mail]
+      subject_any: ['newsletter', 'monthly digest', 'unsubscribe', 'webinar', 'last chance', '% off', 'limited time', 'sale ends', 'save \d+%']
+    score: -60
+    reason: Bulk or marketing mail
+  - id: mail.automated
+    description: Auto-replies and delivery notices.
+    when:
+      sources: [mail]
+      subject_any: ['^(automatic reply|out of office|delivery status|undeliverable|autoreply)']
+    score: -60
+    reason: Automated reply
+  - id: mail.vendor-billing
+    description: Vendor invoices, statements and receipts.
+    when:
+      sources: [mail]
+      subject_any: ['^invoice \d+ from', 'statement available', '^receipt for']
+    score: -40
+    reason: Vendor billing notice
+  - id: mail.renewal
+    description: Renewal or expiry wording.
+    when:
+      sources: [mail]
+      subject_any: ['renew', 'expir']
+    score: 20
+    reason: Renewal or expiry wording
+  - id: mail.urgent-wording
+    description: Urgent wording in the subject.
+    when:
+      sources: [mail]
+      subject_any: ['\burgent\b', '\basap\b', 'emergency']
+    score: 30
+    reason: Urgent wording
+  - id: mail.outage
+    description: The sender reports an outage or lockout.
+    when:
+      sources: [mail]
+      subject_any: ['\bdown\b', 'not working', 'nothing is working', 'cannot (log ?in|access|connect|print)', "can't (log ?in|access)", 'outage', 'no internet']
+    score: 45
+    reason: Reports an outage or lockout
+  - id: mail.affects-everyone
+    description: The problem affects many users.
+    when:
+      sources: [mail]
+      subject_any: ['everything', 'nobody', 'whole office', 'entire office', 'all users', 'everyone']
+    score: 25
+    reason: Affects everyone
+  - id: mail.security
+    description: Possible security incident.
+    when:
+      sources: [mail]
+      subject_any: ['hacked', 'ransomware', 'breach', 'compromised', 'phish', 'wire (transfer|request)', 'scam']
+    score: 70
+    reason: Possible security incident
+  - id: mail.names-known-device
+    description: The subject names one of the client's devices.
+    when:
+      sources: [mail]
+      subject_names_device: true
+    score: 30
+    reason: Names a known device
+  - id: mail.request
+    description: Routine work request.
+    when:
+      sources: [mail]
+      subject_any: ['^request', '^quote', 'quote for', 'please (add|remove|set up|setup)', 'new (user|hire|laptop)', 'printer', 'need accounts']
+    score: 45
+    reason: Work request
+  - id: mail.problem-keyword
+    description: Reports a problem.
+    when:
+      sources: [mail]
+      subject_any: ['problem', 'issue', 'error', 'failed']
+    score: 20
+    reason: Reports a problem
+  - id: mail.client-keyword
+    description: Mentions one of the client's priority keywords.
+    when:
+      sources: [mail]
+      client_keyword: true
+    score: 25
+    reason: Mentions a client priority keyword
+  - id: mail.chatter
+    description: Thanks, replies and FYIs.
+    when:
+      sources: [mail]
+      subject_any: ['^(re|fwd?|fyi)\b', 'thanks', 'thank you', 'fyi', 'question', 'office closed', 'follow(ing)? up']
+    score: 15
+    reason: Conversational mail
+  - id: mail.asks-for-reply
+    description: Asks whether we saw an earlier message.
+    when:
+      sources: [mail]
+      subject_any: ['did you see', 'any update', 'still waiting', 'call me', 'can you call', 'got a minute']
+    score: 15
+    reason: Asks for a reply
+  - id: mail.vip-sender
+    description: Sender is on the client's VIP sender list.
+    when:
+      sources: [mail]
+      sender_vip: true
+    score: 25
+    reason: VIP sender

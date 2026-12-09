@@ -1,0 +1,382 @@
+[
+  {
+    "id": "ald",
+    "name": "Alder Roofing",
+    "vip": false,
+    "keywords": [
+      "payroll"
+    ],
+    "vipSenders": [
+      "s-ald-owner"
+    ],
+    "devices": [
+      "SRV-ALD01",
+      "DC-ALD01",
+      "PC-ALD01",
+      "PC-ALD02",
+      "PC-ALD03",
+      "PC-ALD04"
+    ]
+  },
+  {
+    "id": "bir",
+    "name": "Birch Plumbing",
+    "vip": false,
+    "keywords": [
+      "dispatch"
+    ],
+    "vipSenders": [
+      "s-bir-owner"
+    ],
+    "devices": [
+      "SRV-BIR01",
+      "DC-BIR01",
+      "PC-BIR01",
+      "PC-BIR02",
+      "PC-BIR03",
+      "PC-BIR04"
+    ]
+  },
+  {
+    "id": "ced",
+    "name": "Cedar Dental",
+    "vip": true,
+    "keywords": [
+      "x-ray"
+    ],
+    "vipSenders": [
+      "s-ced-owner"
+    ],
+    "devices": [
+      "SRV-CED01",
+      "DC-CED01",
+      "PC-CED01",
+      "PC-CED02",
+      "PC-CED03",
+      "PC-CED04"
+    ]
+  },
+  {
+    "id": "dun",
+    "name": "Dunmore Electric",
+    "vip": false,
+    "keywords": [
+      "estimating"
+    ],
+    "vipSenders": [
+      "s-dun-owner"
+    ],
+    "devices": [
+      "SRV-DUN01",
+      "DC-DUN01",
+      "PC-DUN01",
+      "PC-DUN02",
+      "PC-DUN03",
+      "PC-DUN04"
+    ]
+  },
+  {
+    "id": "elm",
+    "name": "Elm Street Bakery",
+    "vip": false,
+    "keywords": [
+      "till"
+    ],
+    "vipSenders": [
+      "s-elm-owner"
+    ],
+    "devices": [
+      "SRV-ELM01",
+      "DC-ELM01",
+      "PC-ELM01",
+      "PC-ELM02",
+      "PC-ELM03",
+      "PC-ELM04"
+    ]
+  },
+  {
+    "id": "fir",
+    "name": "Fir Ridge Framing",
+    "vip": false,
+    "keywords": [
+      "payroll"
+    ],
+    "vipSenders": [
+      "s-fir-owner"
+    ],
+    "devices": [
+      "SRV-FIR01",
+      "DC-FIR01",
+      "PC-FIR01",
+      "PC-FIR02",
+      "PC-FIR03",
+      "PC-FIR04"
+    ]
+  },
+  {
+    "id": "gro",
+    "name": "Grove Landscaping",
+    "vip": false,
+    "keywords": [
+      "invoicing"
+    ],
+    "vipSenders": [
+      "s-gro-owner"
+    ],
+    "devices": [
+      "SRV-GRO01",
+      "DC-GRO01",
+      "PC-GRO01",
+      "PC-GRO02",
+      "PC-GRO03",
+      "PC-GRO04"
+    ]
+  },
+  {
+    "id": "haz",
+    "name": "Hazel Accounting",
+    "vip": true,
+    "keywords": [
+      "tax filing"
+    ],
+    "vipSenders": [
+      "s-haz-owner"
+    ],
+    "devices": [
+      "SRV-HAZ01",
+      "DC-HAZ01",
+      "PC-HAZ01",
+      "PC-HAZ02",
+      "PC-HAZ03",
+      "PC-HAZ04"
+    ]
+  },
+  {
+    "id": "ivy",
+    "name": "Ivy Cabinetry",
+    "vip": false,
+    "keywords": [
+      "cnc"
+    ],
+    "vipSenders": [
+      "s-ivy-owner"
+    ],
+    "devices": [
+      "SRV-IVY01",
+      "DC-IVY01",
+      "PC-IVY01",
+      "PC-IVY02",
+      "PC-IVY03",
+      "PC-IVY04"
+    ]
+  },
+  {
+    "id": "jun",
+    "name": "Juniper HVAC",
+    "vip": false,
+    "keywords": [
+      "dispatch"
+    ],
+    "vipSenders": [
+      "s-jun-owner"
+    ],
+    "devices": [
+      "SRV-JUN01",
+      "DC-JUN01",
+      "PC-JUN01",
+      "PC-JUN02",
+      "PC-JUN03",
+      "PC-JUN04"
+    ]
+  },
+  {
+    "id": "kes",
+    "name": "Kestrel Concrete",
+    "vip": false,
+    "keywords": [
+      "batch plant"
+    ],
+    "vipSenders": [
+      "s-kes-owner"
+    ],
+    "devices": [
+      "SRV-KES01",
+      "DC-KES01",
+      "PC-KES01",
+      "PC-KES02",
+      "PC-KES03",
+      "PC-KES04"
+    ]
+  },
+  {
+    "id": "lin",
+    "name": "Linden Law",
+    "vip": true,
+    "keywords": [
+      "e-filing"
+    ],
+    "vipSenders": [
+      "s-lin-owner"
+    ],
+    "devices": [
+      "SRV-LIN01",
+      "DC-LIN01",
+      "PC-LIN01",
+      "PC-LIN02",
+      "PC-LIN03",
+      "PC-LIN04"
+    ]
+  },
+  {
+    "id": "map",
+    "name": "Maple Excavating",
+    "vip": false,
+    "keywords": [
+      "scale ticket"
+    ],
+    "vipSenders": [
+      "s-map-owner"
+    ],
+    "devices": [
+      "SRV-MAP01",
+      "DC-MAP01",
+      "PC-MAP01",
+      "PC-MAP02",
+      "PC-MAP03",
+      "PC-MAP04"
+    ]
+  },
+  {
+    "id": "net",
+    "name": "Nettle Fabrication",
+    "vip": false,
+    "keywords": [
+      "plasma"
+    ],
+    "vipSenders": [
+      "s-net-owner"
+    ],
+    "devices": [
+      "SRV-NET01",
+      "DC-NET01",
+      "PC-NET01",
+      "PC-NET02",
+      "PC-NET03",
+      "PC-NET04"
+    ]
+  },
+  {
+    "id": "oak",
+    "name": "Oakridge Paving",
+    "vip": false,
+    "keywords": [
+      "payroll"
+    ],
+    "vipSenders": [
+      "s-oak-owner"
+    ],
+    "devices": [
+      "SRV-OAK01",
+      "DC-OAK01",
+      "PC-OAK01",
+      "PC-OAK02",
+      "PC-OAK03",
+      "PC-OAK04"
+    ]
+  },
+  {
+    "id": "pin",
+    "name": "Pine Hollow Vet",
+    "vip": false,
+    "keywords": [
+      "lab results"
+    ],
+    "vipSenders": [
+      "s-pin-owner"
+    ],
+    "devices": [
+      "SRV-PIN01",
+      "DC-PIN01",
+      "PC-PIN01",
+      "PC-PIN02",
+      "PC-PIN03",
+      "PC-PIN04"
+    ]
+  },
+  {
+    "id": "qui",
+    "name": "Quill Print Shop",
+    "vip": false,
+    "keywords": [
+      "press"
+    ],
+    "vipSenders": [
+      "s-qui-owner"
+    ],
+    "devices": [
+      "SRV-QUI01",
+      "DC-QUI01",
+      "PC-QUI01",
+      "PC-QUI02",
+      "PC-QUI03",
+      "PC-QUI04"
+    ]
+  },
+  {
+    "id": "row",
+    "name": "Rowan Insulation",
+    "vip": false,
+    "keywords": [
+      "estimating"
+    ],
+    "vipSenders": [
+      "s-row-owner"
+    ],
+    "devices": [
+      "SRV-ROW01",
+      "DC-ROW01",
+      "PC-ROW01",
+      "PC-ROW02",
+      "PC-ROW03",
+      "PC-ROW04"
+    ]
+  },
+  {
+    "id": "spr",
+    "name": "Spruce Drywall",
+    "vip": false,
+    "keywords": [
+      "invoicing"
+    ],
+    "vipSenders": [
+      "s-spr-owner"
+    ],
+    "devices": [
+      "SRV-SPR01",
+      "DC-SPR01",
+      "PC-SPR01",
+      "PC-SPR02",
+      "PC-SPR03",
+      "PC-SPR04"
+    ]
+  },
+  {
+    "id": "tam",
+    "name": "Tamarack Glass",
+    "vip": false,
+    "keywords": [
+      "template"
+    ],
+    "vipSenders": [
+      "s-tam-owner"
+    ],
+    "devices": [
+      "SRV-TAM01",
+      "DC-TAM01",
+      "PC-TAM01",
+      "PC-TAM02",
+      "PC-TAM03",
+      "PC-TAM04"
+    ]
+  }
+]
