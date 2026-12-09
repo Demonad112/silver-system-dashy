@@ -6,6 +6,7 @@
     <FrameworkReference Include="Microsoft.AspNetCore.App" />
   </ItemGroup>
   <ItemGroup>
+    <PackageReference Include="System.Management" />
     <ProjectReference Include="..\Board.Platform\Board.Platform.csproj" />
     <ProjectReference Include="..\Board.Web\Board.Web.csproj" />
     <ProjectReference Include="..\Board.Collectors.Mail\Board.Collectors.Mail.csproj" />
