@@ -1,5 +1,6 @@
 using Board.Audit;
 using Board.Collectors.Mail;
+using Board.Platform.Hosting;
 
 namespace Board.Cli;
 
@@ -16,7 +17,7 @@ public static class Program
 
         if (args.Length > 0 && args[0] == "audit")
         {
-            return await AuditCommands.RunAsync(args[1..], AuditCliEnvironment.Default(), Console.Out, Console.Error, cts.Token).ConfigureAwait(false);
+            return await AuditCommands.RunAsync(args[1..], RuntimeAuditCli.Default(), Console.Out, Console.Error, cts.Token).ConfigureAwait(false);
         }
 
         if (args.Length > 0 && args[0] == "rules")
