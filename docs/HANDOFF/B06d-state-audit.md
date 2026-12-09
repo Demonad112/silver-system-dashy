@@ -25,11 +25,10 @@ Branch `batch/B06d-state-audit`, PR [#27](https://github.com/Demonad112/silver-s
 ## Verification (local, Linux)
 - `dotnet build -warnaserror -c Release`: 0 warnings, 0 errors.
 - Unit/integration: Core 7, Config 40, Rules 65, Audit 28, Mail 121, Web 119, Platform 98, Store 41: all pass.
-- E2E (local chromium): 8 pass, 2 fail with 30 s timeouts (`Only_loopback_requests_and_no_csp_violations_during_a_session`, `Keyboard_reaches_every_view_client_palette_and_snooze`). Not yet diagnosed; see Open. CI (Windows) is the gate.
-- `dotnet format --verify-no-changes`: not yet run.
+- E2E (local chromium): 10/10 pass after reordering the loopback test's page loop (the first push appended `/unmatched` pages last, so the test's click on a client link ran on a page without one and timed out).
+- `dotnet format Board.sln --verify-no-changes`: clean.
 
 ## Open
-1. Diagnose the e2e timeouts. Evidence so far: `Keyboard_reaches_every_view_client_palette_and_snooze` also failed in Windows CI on Dependabot #21 (head 3f39a0a, a TestHost-only bump) waiting for navigation to `/timeline`, and passed on #25, so it is likely a pre-existing flake on main, not B06d. Locally, an isolated rerun passed the loopback test and failed the keyboard test waiting for `main a.name`. Still check: do they fail on `main` locally too (env) or only here (the new `/unmatched` paths in the loopback test, or the count link changing tab order in the keyboard test)? Fix at the root cause; never relax the test.
-2. Run `dotnet format Board.sln --verify-no-changes`.
-3. Rebase on origin/main after C02 (#25) merges; conflicts in DECISIONS/INDEX/REMAINING-WORK: keep both.
-4. Mark PR ready, squash-merge when `ci` is green; update the INDEX row to MERGED with the PR link.
+1. `Keyboard_reaches_every_view_client_palette_and_snooze` failed in Windows CI on Dependabot #21 (timeout waiting for `/timeline`) but passes here and on #25. Find its cause on main in a separate chore; never relax the test.
+2. Rebase on origin/main after C02 (#25) merges; conflicts in DECISIONS/INDEX/REMAINING-WORK: keep both.
+3. Mark PR ready, squash-merge when `ci` is green; update the INDEX row to MERGED with the PR link.

@@ -138,7 +138,8 @@ public sealed class BoardE2ETests(BoardFixture fx)
         var (context, page, requests, csp) = await fx.OpenAsync();
         await using var _c = context;
 
-        foreach (var path in new[] { "/", "/timeline", "/timeline?noise=1", "/tiles", "/unmatched", "/unmatched/demo-unmatched-1" })
+        // The client link below is clicked on the last page visited, so a board view comes last.
+        foreach (var path in new[] { "/unmatched", "/unmatched/demo-unmatched-1", "/", "/timeline", "/timeline?noise=1", "/tiles" })
         {
             await page.GotoAsync(Origin + path);
         }
