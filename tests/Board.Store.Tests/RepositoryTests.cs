@@ -80,6 +80,27 @@ public class RepositoryTests
     }
 
     [Fact]
+    public async Task ListAssignedSince_ReturnsEveryClientInOneQuery_NewestFirst_SkipsUnassigned()
+    {
+        var (t, store) = await NewAsync();
+        using var _ = t;
+        var day = new DateTimeOffset(2026, 12, 1, 0, 0, 0, TimeSpan.Zero);
+        await store.Events.UpsertAsync(
+            [
+                Samples.Make("old", at: day.AddDays(-10)),
+                Samples.Make("a", at: day),
+                Samples.Make("z", client: "zed", at: day.AddHours(2)),
+                Samples.Make("b", at: day.AddHours(1)),
+                Samples.Make("loose", client: null, at: day.AddHours(3)),
+            ],
+            CancellationToken.None);
+
+        var list = await store.Events.ListAssignedSinceAsync(day.AddDays(-1), CancellationToken.None);
+
+        Assert.Equal(["z", "b", "a"], list.Select(e => e.Pointer.Id));
+    }
+
+    [Fact]
     public async Task RankedInputs_AggregatesPerClient()
     {
         var (t, store) = await NewAsync();

@@ -172,7 +172,7 @@ public sealed class LocalHostTests
         await using var _h = host;
         using var _e = env;
         using var client = NewClient();
-        using var res = await client.GetAsync(host.LaunchUri);
+        using var res = await client.GetAsync(host.IssueLaunchUri());
         Assert.Equal(HttpStatusCode.Redirect, res.StatusCode);
         Assert.DoesNotContain("t=", res.Headers.Location!.OriginalString, StringComparison.Ordinal);
         var cookie = Assert.Single(res.Headers.GetValues("Set-Cookie"));
@@ -184,6 +184,75 @@ public sealed class LocalHostTests
         req.Headers.Add("Cookie", $"{LocalHost.CookieName}={host.Token}");
         using var second = await client.SendAsync(req);
         Assert.Equal(HttpStatusCode.OK, second.StatusCode);
+    }
+
+    [Fact]
+    public async Task Launch_code_works_once_and_is_not_the_session_token()
+    {
+        var (host, env, _, _) = await StartAsync();
+        await using var _h = host;
+        using var _e = env;
+        using var client = NewClient();
+        var launch = host.IssueLaunchUri();
+        Assert.DoesNotContain(host.Token, launch.OriginalString, StringComparison.Ordinal);
+
+        using (var first = await client.GetAsync(launch))
+        {
+            Assert.Equal(HttpStatusCode.Redirect, first.StatusCode);
+            Assert.True(first.Headers.Contains("Set-Cookie"));
+        }
+
+        using var replay = await client.GetAsync(launch);
+        Assert.Equal(HttpStatusCode.Unauthorized, replay.StatusCode);
+        Assert.False(replay.Headers.Contains("Set-Cookie"));
+    }
+
+    [Fact]
+    public async Task Each_issued_launch_code_is_independent()
+    {
+        var (host, env, _, _) = await StartAsync();
+        await using var _h = host;
+        using var _e = env;
+        using var client = NewClient();
+        var a = host.IssueLaunchUri();
+        var b = host.IssueLaunchUri();
+        Assert.NotEqual(a, b);
+        using (var resB = await client.GetAsync(b))
+        {
+            Assert.Equal(HttpStatusCode.Redirect, resB.StatusCode);
+        }
+
+        using var resA = await client.GetAsync(a);
+        Assert.Equal(HttpStatusCode.Redirect, resA.StatusCode);
+    }
+
+    [Fact]
+    public async Task Session_token_in_the_query_string_does_not_bootstrap()
+    {
+        var (host, env, _, _) = await StartAsync();
+        await using var _h = host;
+        using var _e = env;
+        using var client = NewClient();
+        using var res = await client.GetAsync(new Uri(host.BaseUri, "/?t=" + Uri.EscapeDataString(host.Token)));
+        Assert.Equal(HttpStatusCode.Unauthorized, res.StatusCode);
+        Assert.False(res.Headers.Contains("Set-Cookie"));
+    }
+
+    [Fact]
+    public async Task Launch_code_on_a_post_is_refused_and_not_consumed()
+    {
+        var (host, env, _, _) = await StartAsync();
+        await using var _h = host;
+        using var _e = env;
+        using var client = NewClient();
+        var launch = host.IssueLaunchUri();
+        using (var post = await client.PostAsync(launch, null))
+        {
+            Assert.Equal(HttpStatusCode.Unauthorized, post.StatusCode);
+        }
+
+        using var get = await client.GetAsync(launch);
+        Assert.Equal(HttpStatusCode.Redirect, get.StatusCode);
     }
 
     [Fact]

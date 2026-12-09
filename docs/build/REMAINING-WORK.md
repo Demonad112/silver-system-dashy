@@ -1,13 +1,13 @@
 # Remaining work and suggested improvements (as of 2026-12-09)
 
-State: B00-B06b and B05 merged on `main`; B06c ([#19](https://github.com/Demonad112/silver-system-dashy/pull/19)) is green but still a draft. The board runs on demo data and on live mail (`StoreBoardDataSource`). Calls, Datto and ConnectWise collectors, the automation queue, reporting, widgets, seams and release hardening are not started.
+State: B00-B06b and B05 merged on `main`; B06c ([#19](https://github.com/Demonad112/silver-system-dashy/pull/19)) merged via #24. The board runs on demo data and on live mail (`StoreBoardDataSource`). Calls, Datto and ConnectWise collectors, the automation queue, reporting, widgets, seams and release hardening are not started.
 
 ## Priority order
 
 | # | Item | Why it matters | Size | Status |
 |---|---|---|---|---|
 | 1 | Fix the failed Dependabot PR #20 (FsCheck 3 compile break) | Mainline dependency gate (BUILD-PLAN 8.6) | XS | **Done in C01** (D114) |
-| 2 | Merge #19 (B06c review hardening) | Single-use launch code: the session token no longer sits on the Edge command line or in history. Bounds the audit de-dup set | XS (INDEX row rebase) | Next |
+| 2 | Merge #19 (B06c review hardening) | Single-use launch code: the session token no longer sits on the Edge command line or in history. Bounds the audit de-dup set | XS (INDEX row rebase) | **Done** (via #24) |
 | 3 | Dependabot triage | Merge #21 (TestHost 10.0.16). Hold #22 (System.Management 11.x is the .NET 11 train; D116). Add `ignore` for semver-major on runtime-aligned `System.*`/`Microsoft.*` and `groups` so test tooling lands as one PR | S | Next |
 | 4 | Persist snoozes and notes (INBOX) | New migration in the B01 range; notes encrypted like subjects. Today a restart loses all snoozes and notes | M | Open |
 | 5 | Align `board-cli audit verify` with the runtime's Credential Manager keys (INBOX, B14) | The CLI reads DPAPI key files while the app keeps audit keys in Credential Manager, so the real log can't be verified from the CLI | S | Open |
