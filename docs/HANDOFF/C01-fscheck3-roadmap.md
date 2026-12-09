@@ -1,7 +1,7 @@
 # Handoff: C01-fscheck3-roadmap
 
 - **Batch:** C01 chore: FsCheck 3 migration + remaining-work plan
-- **PR:** see `docs/HANDOFF/INDEX.md` (C01 row)
+- **PR:** https://github.com/Demonad112/silver-system-dashy/pull/23
 - **Merged commit:** squash of the PR
 - **Date:** 2026-12-09
 
