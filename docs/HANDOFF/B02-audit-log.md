@@ -1,7 +1,7 @@
 # Handoff: B02-audit-log
 
 - **Batch:** B02 Audit log
-- **PR:** PR_URL
+- **PR:** https://github.com/Demonad112/silver-system-dashy/pull/12
 - **Merged commit:** squash of the PR
 - **Date:** 2026-12-09
 
