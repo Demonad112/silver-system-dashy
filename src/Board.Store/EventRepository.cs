@@ -184,6 +184,52 @@ public sealed class EventRepository
         return list;
     }
 
+    /// <summary>Events of <paramref name="source"/> with no matched client since <paramref name="since"/> (B06d "Unmatched mail"). Never decrypts.</summary>
+    public async Task<int> CountUnassignedAsync(Source source, DateTimeOffset since, CancellationToken ct)
+    {
+        await using var conn = await _factory.OpenAsync(ct).ConfigureAwait(false);
+        await using var cmd = BoardStore.Cmd(conn, null, "SELECT COUNT(*) FROM events WHERE occurred_at >= $since AND client_id IS NULL AND source = $source;");
+        cmd.Parameters.AddWithValue("$since", BoardStore.ToMs(since));
+        cmd.Parameters.AddWithValue("$source", source.ToString());
+        return Convert.ToInt32(await cmd.ExecuteScalarAsync(ct).ConfigureAwait(false), System.Globalization.CultureInfo.InvariantCulture);
+    }
+
+    /// <summary>Pointers and times (no subjects) of unassigned <paramref name="source"/> events, newest first, at most <paramref name="limit"/>.</summary>
+    public async Task<IReadOnlyList<UnassignedPointer>> ListUnassignedAsync(Source source, DateTimeOffset since, int limit, CancellationToken ct)
+    {
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(limit);
+        await using var conn = await _factory.OpenAsync(ct).ConfigureAwait(false);
+        await using var cmd = BoardStore.Cmd(conn, null, """
+            SELECT id, occurred_at, pointer_scheme, pointer_id FROM events
+            WHERE occurred_at >= $since AND client_id IS NULL AND source = $source
+            ORDER BY occurred_at DESC, id LIMIT $limit;
+            """);
+        cmd.Parameters.AddWithValue("$since", BoardStore.ToMs(since));
+        cmd.Parameters.AddWithValue("$source", source.ToString());
+        cmd.Parameters.AddWithValue("$limit", limit);
+        var list = new List<UnassignedPointer>();
+        await using var r = await cmd.ExecuteReaderAsync(ct).ConfigureAwait(false);
+        while (await r.ReadAsync(ct).ConfigureAwait(false))
+        {
+            list.Add(new UnassignedPointer(r.GetString(0), BoardStore.FromMs(r.GetInt64(1)), new Pointer(r.GetString(2), r.GetString(3))));
+        }
+
+        return list;
+    }
+
+    /// <summary>The unassigned <paramref name="source"/> event with this id, as a pointer (no subject), or null.</summary>
+    public async Task<UnassignedPointer?> GetUnassignedAsync(Source source, string id, CancellationToken ct)
+    {
+        await using var conn = await _factory.OpenAsync(ct).ConfigureAwait(false);
+        await using var cmd = BoardStore.Cmd(conn, null, "SELECT id, occurred_at, pointer_scheme, pointer_id FROM events WHERE id = $id AND client_id IS NULL AND source = $source;");
+        cmd.Parameters.AddWithValue("$id", id);
+        cmd.Parameters.AddWithValue("$source", source.ToString());
+        await using var r = await cmd.ExecuteReaderAsync(ct).ConfigureAwait(false);
+        return await r.ReadAsync(ct).ConfigureAwait(false)
+            ? new UnassignedPointer(r.GetString(0), BoardStore.FromMs(r.GetInt64(1)), new Pointer(r.GetString(2), r.GetString(3)))
+            : null;
+    }
+
     /// <summary>Per-client aggregates since <paramref name="since"/>; metadata only, never decrypts subjects.</summary>
     public async Task<IReadOnlyList<RankedInput>> RankedInputsAsync(DateTimeOffset since, CancellationToken ct)
     {

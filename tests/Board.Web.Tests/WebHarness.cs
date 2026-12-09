@@ -28,7 +28,7 @@ internal sealed class WebHarness : IAsyncDisposable
 
     public HttpClient Client { get; }
 
-    public static async Task<WebHarness> StartAsync(IBoardDataSource? source = null)
+    public static async Task<WebHarness> StartAsync(IBoardDataSource? source = null, Action<IServiceCollection>? configure = null)
     {
         var audit = new RecordingAudit();
         var clock = new FixedClock(TestData.AsOf);
@@ -38,6 +38,7 @@ internal sealed class WebHarness : IAsyncDisposable
         builder.Services.AddSingleton(source ?? new StaticSource(TestData.Build()));
         builder.Services.AddSingleton<IExposureBudgetSource>(new StaticExposure());
         builder.Services.AddSingleton<TimeProvider>(clock);
+        configure?.Invoke(builder.Services);
         builder.Services.AddBoardWeb(o => o.TimeZone = TimeZoneInfo.Utc);
         var app = builder.Build();
         app.UseBoardWebSecurity();
