@@ -167,3 +167,13 @@ body.locked main { max-width: 24rem; margin: 20vh auto; text-align: center; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
 }
+
+/* B06d: unmatched mail */
+.visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.unmatched { margin: 0 0 1rem; }
+.unmatched-list { border-collapse: collapse; width: 100%; background: var(--panel); }
+.unmatched-list caption { text-align: left; color: var(--muted); padding: 0.25rem 0; }
+.unmatched-list th, .unmatched-list td { text-align: left; padding: 0.4rem 0.5rem; border-bottom: 1px solid var(--line); }
+.unmatched-list code, .unmatched-item code { overflow-wrap: anywhere; }
+.unmatched-item dt { font-weight: 700; }
+.unmatched-item dd { margin: 0 0 0.5rem; }

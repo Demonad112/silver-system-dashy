@@ -1,3 +1,4 @@
+using Board.Core.Events;
 using Board.Store;
 using Board.Web.Model;
 using Microsoft.Extensions.DependencyInjection;
@@ -47,4 +48,30 @@ public sealed class StoreNoteStore(NoteRepository repository) : INoteStore
         (await repository.ListAsync(clientId, ct).ConfigureAwait(false))
             .Select(n => new ClientNote(n.ClientId, n.At, n.Text))
             .ToList();
+}
+
+/// <summary>Unmatched mail from the store (B06d): mail events with no client. Only <see cref="SubjectAsync"/> decrypts.</summary>
+public sealed class StoreUnmatchedMailSource(BoardStore store) : IUnmatchedMailSource
+{
+    public Task<int> CountAsync(DateTimeOffset since, CancellationToken ct) =>
+        store.Events.CountUnassignedAsync(Source.Mail, since, ct);
+
+    public async Task<IReadOnlyList<UnmatchedMail>> ListAsync(DateTimeOffset since, int limit, CancellationToken ct) =>
+        (await store.Events.ListUnassignedAsync(Source.Mail, since, limit, ct).ConfigureAwait(false))
+            .Select(Map)
+            .ToList();
+
+    public async Task<UnmatchedMail?> FindAsync(string eventId, CancellationToken ct)
+    {
+        var p = await store.Events.GetUnassignedAsync(Source.Mail, eventId, ct).ConfigureAwait(false);
+        return p is null ? null : Map(p);
+    }
+
+    public async Task<string?> SubjectAsync(string eventId, CancellationToken ct)
+    {
+        var e = await store.Events.GetAsync(eventId, ct).ConfigureAwait(false);
+        return e is { Source: Source.Mail, ClientId: null } ? e.Subject : null;
+    }
+
+    private static UnmatchedMail Map(UnassignedPointer p) => new(p.EventId, p.At, p.Pointer.Scheme, p.Pointer.Id);
 }

@@ -13,6 +13,8 @@ public sealed class LiveWiringTests
 {
     private static readonly DateTimeOffset Now = new(2026, 12, 1, 12, 0, 0, TimeSpan.Zero);
 
+    private const int UnmatchedInFixtures = 2; // 01-06 in the window, 4 matched: one unknown domain, one shared-domain tie
+
     [Fact]
     public async Task Collected_mail_shows_up_on_the_live_board_classified_and_audited_once()
     {
@@ -46,6 +48,9 @@ public sealed class LiveWiringTests
 
             var after = await cache.GetAsync(CancellationToken.None); // the ingest invalidated the cache
             Assert.Equal(4, after.Events.Count); // matched mail only; unmatched/ambiguous stay off the client board
+            var unmatched = provider.GetRequiredService<IUnmatchedMailSource>(); // B06d: ...and are counted instead
+            Assert.Equal(UnmatchedInFixtures, await unmatched.CountAsync(Now - StoreBoardDataSource.Window, CancellationToken.None));
+            Assert.Equal(UnmatchedInFixtures, (await unmatched.ListAsync(Now - StoreBoardDataSource.Window, 100, CancellationToken.None)).Count);
             Assert.NotEmpty(after.Threads);
             var outage = after.Events.Single(e => e.Event.Subject == "Server down - nobody can log in");
             Assert.Equal("alder-roofing", outage.Event.ClientId);

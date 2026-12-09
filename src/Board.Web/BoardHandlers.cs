@@ -14,6 +14,7 @@ public sealed class BoardHandlers(
     BoardDataCache cache,
     ISnoozeStore snoozes,
     INoteStore notes,
+    IUnmatchedMailSource unmatched,
     IBoardLock lockState,
     IAuditLog audit,
     IExposureBudgetSource exposure,
@@ -35,8 +36,9 @@ public sealed class BoardHandlers(
         var data = await cache.GetAsync(ct).ConfigureAwait(false);
         var now = clock.GetUtcNow();
         var board = Ranker.Rank(data, await snoozes.ActiveAsync(now, ct).ConfigureAwait(false), now, opts.Window);
+        var unmatchedCount = await unmatched.CountAsync(now - opts.UnmatchedWindow, ct).ConfigureAwait(false);
         await audit.AppendViewAsync(new AuditRecord("view", "board:ranked", $"clients={board.NeedsMe.Count + board.Quiet.Count + board.Snoozed.Count}"), ct).ConfigureAwait(false);
-        return BoardWebEndpoints.Page(pages.Page(Chrome("Ranked", "ranked", data), pages.RankedBody(board)));
+        return BoardWebEndpoints.Page(pages.Page(Chrome("Ranked", "ranked", data), pages.RankedBody(board, unmatchedCount)));
     }
 
     public async Task<IResult> TimelineAsync(HttpContext ctx)
@@ -70,6 +72,61 @@ public sealed class BoardHandlers(
         var board = Ranker.Rank(data, await snoozes.ActiveAsync(now, ct).ConfigureAwait(false), now, opts.Window);
         await audit.AppendViewAsync(new AuditRecord("view", "board:tiles"), ct).ConfigureAwait(false);
         return BoardWebEndpoints.Page(pages.Page(Chrome("Tiles", "tiles", data), pages.TilesBody(board)));
+    }
+
+    /// <summary>Read-only list of unmatched mail: pointers and times, no subjects (B06d).</summary>
+    public async Task<IResult> UnmatchedAsync(HttpContext ctx)
+    {
+        ArgumentNullException.ThrowIfNull(ctx);
+        if (lockState.IsLocked)
+        {
+            return Locked();
+        }
+
+        var ct = ctx.RequestAborted;
+        var data = await cache.GetAsync(ct).ConfigureAwait(false);
+        var since = clock.GetUtcNow() - opts.UnmatchedWindow;
+        var total = await unmatched.CountAsync(since, ct).ConfigureAwait(false);
+        var items = await unmatched.ListAsync(since, opts.UnmatchedLimit, ct).ConfigureAwait(false);
+        await audit.AppendViewAsync(new AuditRecord("view", "board:unmatched", $"items={items.Count}"), ct).ConfigureAwait(false);
+        return BoardWebEndpoints.Page(pages.Page(Chrome("Unmatched mail", "", data), pages.UnmatchedBody(items, total)));
+    }
+
+    /// <summary>One unmatched mail with its subject. The subject is decrypted only after a fail-closed audit entry (like the body view, D108).</summary>
+    public async Task<IResult> UnmatchedSubjectAsync(HttpContext ctx, string id)
+    {
+        ArgumentNullException.ThrowIfNull(ctx);
+        if (lockState.IsLocked)
+        {
+            return Locked();
+        }
+
+        var ct = ctx.RequestAborted;
+        var data = await cache.GetAsync(ct).ConfigureAwait(false);
+        var item = await unmatched.FindAsync(id, ct).ConfigureAwait(false);
+        if (item is null)
+        {
+            return BoardWebEndpoints.Page(pages.Page(Chrome("Not found", "", data), BoardPages.NotFoundBody("No unmatched mail with that id.")), StatusCodes.Status404NotFound);
+        }
+
+        try
+        {
+            await audit.AppendAsync(new AuditRecord("view", "mail.subject", $"event={item.EventId}"), ct).ConfigureAwait(false);
+        }
+        catch (AuditWriteException)
+        {
+            return BoardWebEndpoints.Page(
+                pages.Page(Chrome("Audit unavailable", "", data), BoardPages.ErrorBody("The audit log could not record this view, so the subject is not shown.")),
+                StatusCodes.Status503ServiceUnavailable);
+        }
+
+        var subject = await unmatched.SubjectAsync(item.EventId, ct).ConfigureAwait(false);
+        if (subject is null)
+        {
+            return BoardWebEndpoints.Page(pages.Page(Chrome("Not found", "", data), BoardPages.NotFoundBody("No unmatched mail with that id.")), StatusCodes.Status404NotFound);
+        }
+
+        return BoardWebEndpoints.Page(pages.Page(Chrome("Unmatched mail", "", data), pages.UnmatchedSubjectBody(item, subject)));
     }
 
     public async Task<IResult> ClientAsync(HttpContext ctx, string id, string? error)

@@ -37,3 +37,36 @@ public interface IExposureBudgetSource
 {
     public IReadOnlyList<ExposurePath> Current();
 }
+
+/// <summary>A stored mail event with no matched client (B06d): pointer and time only.</summary>
+public sealed record UnmatchedMail(string EventId, DateTimeOffset At, string PointerScheme, string PointerId);
+
+/// <summary>
+/// Mail the collector stored but could not match to a client (a domain missing from client YAML, or a tie).
+/// Listing never decrypts subjects; <see cref="SubjectAsync"/> does, and callers audit before calling it.
+/// </summary>
+public interface IUnmatchedMailSource
+{
+    public Task<int> CountAsync(DateTimeOffset since, CancellationToken ct);
+
+    public Task<IReadOnlyList<UnmatchedMail>> ListAsync(DateTimeOffset since, int limit, CancellationToken ct);
+
+    /// <summary>The unmatched mail event with this id, or null (unknown, matched, or not mail). Never decrypts.</summary>
+    public Task<UnmatchedMail?> FindAsync(string eventId, CancellationToken ct);
+
+    /// <summary>Decrypts the subject of an unmatched mail event, or null when there is none.</summary>
+    public Task<string?> SubjectAsync(string eventId, CancellationToken ct);
+}
+
+/// <summary>Hosts without a store (tests, standalone): nothing is unmatched.</summary>
+public sealed class NoUnmatchedMail : IUnmatchedMailSource
+{
+    public Task<int> CountAsync(DateTimeOffset since, CancellationToken ct) => Task.FromResult(0);
+
+    public Task<IReadOnlyList<UnmatchedMail>> ListAsync(DateTimeOffset since, int limit, CancellationToken ct) =>
+        Task.FromResult<IReadOnlyList<UnmatchedMail>>([]);
+
+    public Task<UnmatchedMail?> FindAsync(string eventId, CancellationToken ct) => Task.FromResult<UnmatchedMail?>(null);
+
+    public Task<string?> SubjectAsync(string eventId, CancellationToken ct) => Task.FromResult<string?>(null);
+}

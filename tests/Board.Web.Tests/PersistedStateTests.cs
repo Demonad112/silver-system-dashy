@@ -99,3 +99,56 @@ public sealed class PersistedStateTests : IDisposable
         return await WebHarness.StartAsync(configure: s => s.AddPersistedBoardState(store));
     }
 }
+
+/// <summary>B06d: the live unmatched-mail source reads the store and decrypts a subject only when asked.</summary>
+public sealed class StoreUnmatchedMailTests : IDisposable
+{
+    private readonly string dir = Path.Combine(Path.GetTempPath(), "board-b06d-unmatched-" + Guid.NewGuid().ToString("N"));
+
+    public StoreUnmatchedMailTests() => Directory.CreateDirectory(dir);
+
+    [Fact]
+    public async Task Store_backed_source_lists_unmatched_mail_and_reveals_the_subject_audited()
+    {
+        var store = await BoardStore.OpenAsync(Path.Combine(dir, "board.db"), new StaticKeyProvider(Enumerable.Repeat((byte)9, IKeyProvider.KeyLength).ToArray()), CancellationToken.None);
+        var pointer = new Board.Core.Events.Pointer("mail-msgid", "<u1.synthetic@stranger.example>");
+        var id = pointer.EventId(Board.Core.Events.Source.Mail);
+        await store.Events.UpsertAsync(
+            [
+                new Board.Core.Events.Event(id, TestData.AsOf.AddHours(-1), Board.Core.Events.Source.Mail, Board.Core.Events.Kind.Message, null, null, "Quote request from a new prospect", pointer, "h", 0),
+                Matched(TestData.AsOf.AddHours(-1)),
+            ],
+            CancellationToken.None);
+        await using var h = await WebHarness.StartAsync(configure: s => s.AddSingleton<IUnmatchedMailSource>(new StoreUnmatchedMailSource(store)));
+
+        Assert.Contains("Unmatched mail (last 30 days): 1</a>", await h.Client.GetStringAsync("/"), StringComparison.Ordinal);
+        var list = await h.Client.GetStringAsync("/unmatched");
+        Assert.Contains("&lt;u1.synthetic@stranger.example&gt;", list, StringComparison.Ordinal);
+        Assert.DoesNotContain("Quote request", list, StringComparison.Ordinal);
+
+        Assert.Contains("Quote request from a new prospect", await h.Client.GetStringAsync($"/unmatched/{id}"), StringComparison.Ordinal);
+        Assert.Contains(h.Audit.Records, r => r.Action == "view" && r.Subject == "mail.subject" && r.Detail == $"event={id}");
+
+        var matchedId = Matched(TestData.AsOf).Id;
+        Assert.Equal(HttpStatusCode.NotFound, (await h.Client.GetAsync($"/unmatched/{matchedId}")).StatusCode);
+    }
+
+    public void Dispose()
+    {
+        Microsoft.Data.Sqlite.SqliteConnection.ClearAllPools();
+        try
+        {
+            Directory.Delete(dir, recursive: true);
+        }
+        catch (IOException)
+        {
+            // best-effort temp cleanup (Windows may hold WAL handles briefly)
+        }
+    }
+
+    private static Board.Core.Events.Event Matched(DateTimeOffset at)
+    {
+        var p = new Board.Core.Events.Pointer("mail-msgid", "<m1.synthetic@alder.example>");
+        return new(p.EventId(Board.Core.Events.Source.Mail), at, Board.Core.Events.Source.Mail, Board.Core.Events.Kind.Message, "ald", null, "Matched subject", p, "h", 0);
+    }
+}
