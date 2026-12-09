@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <RootNamespace>Board.Web</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+  <ItemGroup>
+    <EmbeddedResource Include="Assets\*" LogicalName="Board.Web.Assets.%(Filename)%(Extension)" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Board.Core\Board.Core.csproj" />
+    <ProjectReference Include="..\Board.Rules\Board.Rules.csproj" />
+    <ProjectReference Include="..\Board.Audit\Board.Audit.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="Board.Web.Tests" />
+  </ItemGroup>
+</Project>

@@ -1,0 +1,217 @@
+using Board.Audit;
+using Board.Web.Model;
+using Board.Web.Rendering;
+using Microsoft.AspNetCore.Http;
+using Microsoft.Extensions.Options;
+
+namespace Board.Web;
+
+/// <summary>
+/// Request handlers. Every view is audited with <c>AppendViewAsync</c> (queued on failure); every
+/// state change is audited with <c>AppendAsync</c> first and is not applied if the audit write fails.
+/// </summary>
+public sealed class BoardHandlers(
+    BoardDataCache cache,
+    SnoozeStore snoozes,
+    NoteStore notes,
+    LockState lockState,
+    IAuditLog audit,
+    IExposureBudgetSource exposure,
+    BoardPages pages,
+    TimeProvider clock,
+    IOptions<BoardWebOptions> options)
+{
+    private readonly BoardWebOptions opts = options.Value;
+
+    public async Task<IResult> RankedAsync(HttpContext ctx)
+    {
+        ArgumentNullException.ThrowIfNull(ctx);
+        if (lockState.IsLocked)
+        {
+            return Locked();
+        }
+
+        var ct = ctx.RequestAborted;
+        var data = await cache.GetAsync(ct).ConfigureAwait(false);
+        var now = clock.GetUtcNow();
+        var board = Ranker.Rank(data, snoozes.Active(now), now, opts.Window);
+        await audit.AppendViewAsync(new AuditRecord("view", "board:ranked", $"clients={board.NeedsMe.Count + board.Quiet.Count + board.Snoozed.Count}"), ct).ConfigureAwait(false);
+        return BoardWebEndpoints.Page(pages.Page(Chrome("Ranked", "ranked", data), pages.RankedBody(board)));
+    }
+
+    public async Task<IResult> TimelineAsync(HttpContext ctx)
+    {
+        ArgumentNullException.ThrowIfNull(ctx);
+        if (lockState.IsLocked)
+        {
+            return Locked();
+        }
+
+        var ct = ctx.RequestAborted;
+        var includeNoise = string.Equals(ctx.Request.Query["noise"], "1", StringComparison.Ordinal);
+        var data = await cache.GetAsync(ct).ConfigureAwait(false);
+        var now = clock.GetUtcNow();
+        var items = Ranker.Timeline(data, now, opts.Window, includeNoise, null, opts.TimelineLimit);
+        await audit.AppendViewAsync(new AuditRecord("view", "board:timeline", $"items={items.Count};noise={(includeNoise ? 1 : 0)}"), ct).ConfigureAwait(false);
+        return BoardWebEndpoints.Page(pages.Page(Chrome("Timeline", "timeline", data), pages.TimelineBody(items, includeNoise, now)));
+    }
+
+    public async Task<IResult> TilesAsync(HttpContext ctx)
+    {
+        ArgumentNullException.ThrowIfNull(ctx);
+        if (lockState.IsLocked)
+        {
+            return Locked();
+        }
+
+        var ct = ctx.RequestAborted;
+        var data = await cache.GetAsync(ct).ConfigureAwait(false);
+        var now = clock.GetUtcNow();
+        var board = Ranker.Rank(data, snoozes.Active(now), now, opts.Window);
+        await audit.AppendViewAsync(new AuditRecord("view", "board:tiles"), ct).ConfigureAwait(false);
+        return BoardWebEndpoints.Page(pages.Page(Chrome("Tiles", "tiles", data), pages.TilesBody(board)));
+    }
+
+    public async Task<IResult> ClientAsync(HttpContext ctx, string id, string? error)
+    {
+        ArgumentNullException.ThrowIfNull(ctx);
+        if (lockState.IsLocked)
+        {
+            return Locked();
+        }
+
+        var ct = ctx.RequestAborted;
+        var data = await cache.GetAsync(ct).ConfigureAwait(false);
+        var client = data.Clients.FirstOrDefault(c => string.Equals(c.Id, id, StringComparison.Ordinal));
+        if (client is null)
+        {
+            return BoardWebEndpoints.Page(pages.Page(Chrome("Not found", "", data), BoardPages.NotFoundBody("No client with that id.")), StatusCodes.Status404NotFound);
+        }
+
+        var now = clock.GetUtcNow();
+        var board = Ranker.Rank(data, snoozes.Active(now), now, opts.Window);
+        var ranked = board.NeedsMe.Concat(board.Quiet).FirstOrDefault(r => r.Client.Id == client.Id);
+        var snoozed = board.Snoozed.FirstOrDefault(s => s.Client.Id == client.Id);
+        var items = Ranker.Timeline(data, now, opts.VaultWindow, includeNoise: true, client.Id, opts.VaultLimit);
+        await audit.AppendViewAsync(new AuditRecord("view", $"client:{client.Id}", $"items={items.Count}"), ct).ConfigureAwait(false);
+        var body = pages.ClientBody(client, ranked, snoozed, items, notes.For(client.Id), error);
+        return BoardWebEndpoints.Page(pages.Page(Chrome(client.Name, "", data), body), error is null ? StatusCodes.Status200OK : StatusCodes.Status400BadRequest);
+    }
+
+    public async Task<IResult> SnoozeAsync(HttpContext ctx, string id)
+    {
+        ArgumentNullException.ThrowIfNull(ctx);
+        return await ClientActionAsync(ctx, id, async (client, form, now, ct) =>
+        {
+            _ = int.TryParse(form["hours"], System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out var hours);
+            var snooze = SnoozeStore.Create(client.Id, hours, form["reason"], now);
+            await audit.AppendAsync(new AuditRecord("snooze", $"client:{client.Id}", $"hours={hours};reason_len={snooze.Reason.Length}"), ct).ConfigureAwait(false);
+            snoozes.Set(snooze);
+        }).ConfigureAwait(false);
+    }
+
+    public async Task<IResult> UnsnoozeAsync(HttpContext ctx, string id)
+    {
+        ArgumentNullException.ThrowIfNull(ctx);
+        return await ClientActionAsync(ctx, id, async (client, _, _, ct) =>
+        {
+            await audit.AppendAsync(new AuditRecord("unsnooze", $"client:{client.Id}"), ct).ConfigureAwait(false);
+            snoozes.Clear(client.Id);
+        }).ConfigureAwait(false);
+    }
+
+    public async Task<IResult> AddNoteAsync(HttpContext ctx, string id)
+    {
+        ArgumentNullException.ThrowIfNull(ctx);
+        return await ClientActionAsync(ctx, id, async (client, form, now, ct) =>
+        {
+            var note = NoteStore.Create(client.Id, form["text"], now);
+            await audit.AppendAsync(new AuditRecord("note.add", $"client:{client.Id}", $"len={note.Text.Length}"), ct).ConfigureAwait(false);
+            notes.Add(note);
+        }).ConfigureAwait(false);
+    }
+
+    public async Task<IResult> LockAsync(HttpContext ctx)
+    {
+        ArgumentNullException.ThrowIfNull(ctx);
+        try
+        {
+            await audit.AppendAsync(new AuditRecord("lock"), ctx.RequestAborted).ConfigureAwait(false);
+        }
+        catch (AuditWriteException)
+        {
+            // Locking hides data; never refuse it. The failed write is visible in the audit badge on unlock.
+        }
+
+        lockState.Lock();
+        return Results.Redirect("/", permanent: false, preserveMethod: false);
+    }
+
+    public async Task<IResult> UnlockAsync(HttpContext ctx)
+    {
+        ArgumentNullException.ThrowIfNull(ctx);
+        try
+        {
+            await audit.AppendAsync(new AuditRecord("unlock"), ctx.RequestAborted).ConfigureAwait(false);
+        }
+        catch (AuditWriteException)
+        {
+            return BoardWebEndpoints.Page(BoardPages.LockPage(), StatusCodes.Status503ServiceUnavailable);
+        }
+
+        lockState.Unlock();
+        return Results.Redirect("/", permanent: false, preserveMethod: false);
+    }
+
+    private async Task<IResult> ClientActionAsync(
+        HttpContext ctx,
+        string id,
+        Func<BoardClient, IFormCollection, DateTimeOffset, CancellationToken, Task> action)
+    {
+        if (lockState.IsLocked)
+        {
+            return Locked();
+        }
+
+        var ct = ctx.RequestAborted;
+        var data = await cache.GetAsync(ct).ConfigureAwait(false);
+        var client = data.Clients.FirstOrDefault(c => string.Equals(c.Id, id, StringComparison.Ordinal));
+        if (client is null)
+        {
+            return BoardWebEndpoints.Page(pages.Page(Chrome("Not found", "", data), BoardPages.NotFoundBody("No client with that id.")), StatusCodes.Status404NotFound);
+        }
+
+        if (!ctx.Request.HasFormContentType)
+        {
+            return Results.StatusCode(StatusCodes.Status415UnsupportedMediaType);
+        }
+
+        var form = await ctx.Request.ReadFormAsync(ct).ConfigureAwait(false);
+        try
+        {
+            await action(client, form, clock.GetUtcNow(), ct).ConfigureAwait(false);
+        }
+        catch (BoardInputException ex)
+        {
+            return await ClientAsync(ctx, id, ex.Message).ConfigureAwait(false);
+        }
+        catch (AuditWriteException)
+        {
+            return BoardWebEndpoints.Page(
+                pages.Page(Chrome("Audit unavailable", "", data), BoardPages.ErrorBody("The audit log could not record this action, so it was not applied.")),
+                StatusCodes.Status503ServiceUnavailable);
+        }
+
+        return Results.Redirect($"/clients/{Uri.EscapeDataString(client.Id)}", permanent: false, preserveMethod: false);
+    }
+
+    private PageChrome Chrome(string title, string view, BoardData data) => new(
+        title,
+        view,
+        data.SourceLabel,
+        AuditBadge.From(audit.LastStatus, audit.QueuedCount),
+        exposure.Current(),
+        data.Clients);
+
+    private static IResult Locked() => BoardWebEndpoints.Page(BoardPages.LockPage());
+}

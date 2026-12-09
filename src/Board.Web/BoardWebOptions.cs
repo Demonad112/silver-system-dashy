@@ -1,0 +1,22 @@
+using Board.Web.Model;
+
+namespace Board.Web;
+
+/// <summary>Display options for the board UI.</summary>
+public sealed class BoardWebOptions
+{
+    /// <summary>How far back "needs me today" looks.</summary>
+    public TimeSpan Window { get; set; } = Ranker.DefaultWindow;
+
+    /// <summary>Time zone used to display times. Defaults to the machine's local zone.</summary>
+    public TimeZoneInfo TimeZone { get; set; } = TimeZoneInfo.Local;
+
+    /// <summary>Most rows shown in the unified timeline.</summary>
+    public int TimelineLimit { get; set; } = 500;
+
+    /// <summary>How far back the client vault timeline reaches.</summary>
+    public TimeSpan VaultWindow { get; set; } = TimeSpan.FromDays(30);
+
+    /// <summary>Most rows shown on a client vault page.</summary>
+    public int VaultLimit { get; set; } = 300;
+}

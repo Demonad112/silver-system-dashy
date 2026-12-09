@@ -1,11 +1,11 @@
 using System.Reflection;
-using Board.Core;
+using Board.Shell;
 
 namespace Board.App;
 
 public static class Program
 {
-    public static int Main(string[] args)
+    public static async Task<int> Main(string[] args)
     {
         if (args.Contains("--version"))
         {
@@ -13,8 +13,21 @@ public static class Program
             return 0;
         }
 
-        Console.Error.WriteLine($"{BoardInfo.ProductName}: no host yet (B00 skeleton). Use --version.");
-        return 2;
+        using var cts = new CancellationTokenSource();
+        Console.CancelKeyPress += (_, e) =>
+        {
+            e.Cancel = true;
+            cts.Cancel();
+        };
+
+        try
+        {
+            return await ShellHost.RunAsync(args, Console.Out, Console.Error, cts.Token).ConfigureAwait(false);
+        }
+        catch (OperationCanceledException)
+        {
+            return 0;
+        }
     }
 
     public static string GetVersion()
