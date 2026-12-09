@@ -10,4 +10,4 @@
 | B06a | board-ui | MERGED | [#14](https://github.com/Demonad112/silver-system-dashy/pull/14) | [B06-board-ui.md](B06-board-ui.md) |
 | B06b | board-ui | MERGED | [#16](https://github.com/Demonad112/silver-system-dashy/pull/16) | [B06-board-ui.md](B06-board-ui.md) |
 | B05 | mail | MERGED | [#17](https://github.com/Demonad112/silver-system-dashy/pull/17) | [B05-mail.md](B05-mail.md) |
-| B06c | review-hardening | OPEN | pending | [B06c-review-hardening.md](B06c-review-hardening.md) |
+| B06c | review-hardening | OPEN | [#19](https://github.com/Demonad112/silver-system-dashy/pull/19) | [B06c-review-hardening.md](B06c-review-hardening.md) |

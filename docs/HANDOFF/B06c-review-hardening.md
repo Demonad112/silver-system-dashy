@@ -1,7 +1,7 @@
 # Handoff: B06c-review-hardening
 
 - **Batch:** B06c review hardening (follow-ups from the B05/B06b review)
-- **PR:** see `docs/HANDOFF/INDEX.md`
+- **PR:** [#19](https://github.com/Demonad112/silver-system-dashy/pull/19)
 - **Merged commit:** pending
 - **Date:** 2026-12-09
 
