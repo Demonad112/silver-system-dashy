@@ -1,0 +1,51 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ranked · Board</title>
+<link rel="stylesheet" href="/assets/app.css">
+<script src="/assets/app.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+<p class="brand">Board</p>
+<nav aria-label="Views"><ul class="views">
+<li><a href="/" data-key="1" aria-current="page">Ranked <kbd>1</kbd></a></li>
+<li><a href="/timeline" data-key="2">Timeline <kbd>2</kbd></a></li>
+<li><a href="/tiles" data-key="3">Tiles <kbd>3</kbd></a></li>
+</ul></nav>
+<p class="source">Test data</p>
+<p class="audit audit-ok" role="status">Audit verified, 12 entries</p>
+<button type="button" class="palette-open" aria-haspopup="dialog" aria-controls="palette">Go to… <kbd>/</kbd></button>
+<form method="post" action="/lock" class="lock-form"><button type="submit">Lock <kbd>l</kbd></button></form>
+</header>
+<div class="layout">
+<main id="main" tabindex="-1">
+<h1>Body</h1>
+</main>
+<aside class="exposure" aria-labelledby="exposure-h">
+<h2 id="exposure-h">Network exposure</h2>
+<ul>
+<li><span class="state state-on">ON</span> Microsoft 365 (mail) <span class="detail">Collector mailbox</span></li>
+<li><span class="state state-off">OFF</span> Weather/news widgets <span class="detail">Off by default</span></li>
+</ul>
+</aside>
+</div>
+<footer class="keys"><p><kbd>j</kbd>/<kbd>k</kbd> move · <kbd>Enter</kbd> open · <kbd>/</kbd> go to · <kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> views · <kbd>l</kbd> lock</p></footer>
+<dialog id="palette" aria-labelledby="palette-h">
+<h2 id="palette-h">Go to</h2>
+<label for="palette-input">Client or view</label>
+<input id="palette-input" type="search" autocomplete="off" aria-controls="palette-list">
+<ul id="palette-list">
+<li><a href="/">View: Ranked</a></li>
+<li><a href="/timeline">View: Timeline</a></li>
+<li><a href="/tiles">View: Tiles</a></li>
+<li><a href="/clients/ald">Alder Roofing</a></li>
+<li><a href="/clients/bir">Birch &lt;Plumbing&gt; &amp; Co</a></li>
+</ul>
+<form method="dialog"><button type="submit">Close <kbd>Esc</kbd></button></form>
+</dialog>
+</body>
+</html>

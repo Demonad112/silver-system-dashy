@@ -5,6 +5,7 @@ using Board.Platform.Collectors;
 using Board.Platform.Hosting;
 using Board.Platform.Secrets;
 using Board.Platform.Startup;
+using Board.Shell;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Board.App;
@@ -14,7 +15,8 @@ public static class Program
     public static int Main(string[] args) => RunAsync(args, CancellationToken.None).GetAwaiter().GetResult();
 
     /// <summary>
-    /// Composition root. Flags: <c>--version</c>, <c>--check</c> (start, report, stop: smoke test),
+    /// Composition root. Flags: <c>--version</c>, <c>--check</c> (start, report, stop: smoke test), UI flags from
+    /// <see cref="ShellOptions"/> (<c>--demo-data</c>, <c>--browser</c>, <c>--no-open</c>, <c>--port</c>, <c>--rules</c>),
     /// <c>--data-dir &lt;p&gt;</c>, <c>--config-dir &lt;p&gt;</c>. Later batches add their own flags and one DI line each.
     /// </summary>
     public static async Task<int> RunAsync(string[] args, CancellationToken external)
@@ -52,6 +54,18 @@ public static class Program
 
     private static async Task<int> HostAsync(string[] args, CancellationToken ct)
     {
+        ShellOptions ui;
+        try
+        {
+            ui = ShellOptions.Parse(args);
+        }
+        catch (ArgumentException ex)
+        {
+            await Console.Error.WriteLineAsync(ex.Message).ConfigureAwait(false);
+            await Console.Error.WriteLineAsync(ShellOptions.Usage).ConfigureAwait(false);
+            return 2;
+        }
+
         var dataDir = ArgValue(args, "--data-dir") ?? BoardPaths.DefaultDataDirectory();
         var paths = new BoardPaths(dataDir, ArgValue(args, "--config-dir") ?? BoardPaths.DefaultConfigDirectory(dataDir));
         ISecretStore secrets = OperatingSystem.IsWindows() ? new CredentialManagerSecretStore() : new InMemorySecretStore();
@@ -63,6 +77,16 @@ public static class Program
         using var runtime = await BoardRuntime.OpenAsync(paths, secrets, TimeProvider.System, ct).ConfigureAwait(false);
         var services = new ServiceCollection();
         services.AddBoardPlatform(runtime);
+        try
+        {
+            services.AddBoardUi(ui, runtime);
+        }
+        catch (DirectoryNotFoundException ex)
+        {
+            await Console.Error.WriteLineAsync(ex.Message).ConfigureAwait(false);
+            return 2;
+        }
+
         await using var provider = services.BuildServiceProvider();
 
         foreach (var issue in runtime.ClientConfig.Issues)
@@ -78,18 +102,22 @@ public static class Program
             }
         }
 
-        await using var host = await LocalHost.StartAsync(
-            new LocalHostOptions(),
-            provider.GetRequiredService<SessionLock>(),
-            runtime.Audit,
-            mapRoutes: null,
-            ct).ConfigureAwait(false);
-        provider.GetRequiredService<ListenerRegistry>().Add(host.Listeners[0]);
+        await using var host = await BoardUi.StartAsync(provider, ui, ct).ConfigureAwait(false);
         Console.WriteLine($"{BoardInfo.ProductName} listening on {host.LaunchUri}");
 
         if (args.Contains("--check"))
         {
             return 0;
+        }
+
+        if (!ui.NoOpen)
+        {
+            if (!ui.Browser)
+            {
+                Console.WriteLine("The WebView2 window arrives in B06b; opening the default browser.");
+            }
+
+            BoardUi.OpenBrowser(host.LaunchUri, Console.Error);
         }
 
         try

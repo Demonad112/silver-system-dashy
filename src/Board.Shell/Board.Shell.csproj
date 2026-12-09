@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <RootNamespace>Board.Shell</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Board.Platform\Board.Platform.csproj" />
+    <ProjectReference Include="..\Board.Web\Board.Web.csproj" />
+    <ProjectReference Include="..\..\dev\demo-data\Board.DemoData\Board.DemoData.csproj" />
+  </ItemGroup>
+</Project>

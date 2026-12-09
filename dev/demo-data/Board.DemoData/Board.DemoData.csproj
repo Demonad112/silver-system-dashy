@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <RootNamespace>Board.DemoData</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <Content Include="..\..\..\rules\default\*.yaml" Link="rules\default\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\src\Board.Core\Board.Core.csproj" />
+    <ProjectReference Include="..\..\..\src\Board.Rules\Board.Rules.csproj" />
+    <ProjectReference Include="..\..\..\src\Board.Audit\Board.Audit.csproj" />
+    <ProjectReference Include="..\..\..\src\Board.Web\Board.Web.csproj" />
+  </ItemGroup>
+</Project>

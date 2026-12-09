@@ -8,5 +8,6 @@
   <ItemGroup>
     <ProjectReference Include="..\Board.Core\Board.Core.csproj" />
     <ProjectReference Include="..\Board.Platform\Board.Platform.csproj" />
+    <ProjectReference Include="..\Board.Shell\Board.Shell.csproj" />
   </ItemGroup>
 </Project>

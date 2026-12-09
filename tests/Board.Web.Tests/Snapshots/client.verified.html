@@ -1,0 +1,31 @@
+﻿<h1>Alder Roofing</h1>
+<p class="summary"><span class="lvl lvl-red"><span aria-hidden="true">▲</span> RED</span> Rank 1: Server offline (+50); Datto critical (+40) · 1 red</p>
+<form method="post" class="snooze" action="/clients/ald/snooze">
+<fieldset><legend>Snooze this client</legend>
+<label for="snooze-hours">For</label>
+<select id="snooze-hours" name="hours">
+<option value="1">1 h</option>
+<option value="4">4 h</option>
+<option value="24">24 h</option>
+<option value="72">72 h</option>
+</select>
+<label for="snooze-reason">Reason (required)</label>
+<input id="snooze-reason" name="reason" type="text" required minlength="3" maxlength="200">
+<button type="submit">Snooze</button>
+</fieldset></form>
+<section aria-labelledby="notes-h"><h2 id="notes-h">Notes</h2>
+<form method="post" class="note" action="/clients/ald/notes">
+<label for="note-text">Add a note</label>
+<textarea id="note-text" name="text" rows="3" required maxlength="1000"></textarea>
+<button type="submit">Save note</button>
+</form>
+<ul class="notes">
+<li><time datetime="2026-12-09T12:30:00Z">Wed 9 Dec 12:30</time> Called owner, reboot tonight</li>
+</ul>
+</section>
+<section aria-labelledby="vault-h"><h2 id="vault-h">Timeline, last 30 days (read-only)</h2>
+<ol class="rows timeline">
+<li class="row" data-nav-row><time datetime="2026-12-09T11:06:00Z">Wed 9 Dec 11:06</time> <span class="lvl lvl-red"><span aria-hidden="true">▲</span> RED</span> <span class="src">ConnectWise</span> <span class="subject">Ticket #1 [P1] SRV-ALD01 not responding</span> <span class="reason">P1 ticket (+80)</span></li>
+<li class="row" data-nav-row><time datetime="2026-12-09T11:00:00Z">Wed 9 Dec 11:00</time> <span class="lvl lvl-red"><span aria-hidden="true">▲</span> RED</span> <span class="src">Datto</span> <span class="subject">[Datto] Device offline: SRV-ALD01</span> <span class="reason">Server offline (+50); Datto critical (+40)</span></li>
+</ol>
+</section>
