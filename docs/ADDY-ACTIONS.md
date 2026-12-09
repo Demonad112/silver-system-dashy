@@ -22,5 +22,5 @@ On Windows with the .NET 10 SDK, from the repo: `dotnet run --project src/Board.
 ## A-005: Connect the collector mailbox (B05, 2026-12-09)
 Follow `docs/runbooks/m365-collector-setup.md`: shared mailbox + Bcc transport rule, app registration with a 6-month secret, RBAC for Applications scope (no tenant-wide Mail.Read consent), secret into Credential Manager, `config/mail.yaml`, `m365-graph` enabled in your `network.yaml`, then `board-cli doctor mail --online` and `board-cli collect --source mail --dry-run`. Non-blocking: until then mail is off (or use `mode: eml`).
 
-## A-006: Back up the board's keys (B06d, 2026-12-09)
+## A-006: Back up the board's keys (C03, 2026-12-09)
 After the first real run, follow `docs/runbooks/key-backup-restore.md`: copy the four `Board/*` keys into your password manager and the data files into your normal encrypted backup, kept separately. Note whether the PowerShell helpers worked as written; they have not been run on Windows in CI. If you stored the Graph client secret with `cmdkey` before this change, store it again with `Set-BoardSecret` (cmdkey writes UTF-16). Non-blocking, but losing `store-key` loses every stored event.

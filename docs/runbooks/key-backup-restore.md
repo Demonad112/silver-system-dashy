@@ -119,7 +119,9 @@ sender-hash key the failure is silent.
 
    Compare each fingerprint with the one in the password manager entry.
 3. Start the board with `--check` first. It should print `listening on ...` and exit 0, with no store or audit error.
-4. Run `board-cli audit verify` and expect an intact chain.
+4. Run `board-cli audit verify` and expect an intact chain. This needs the CLI to read the audit keys from
+   Credential Manager (the B06d state/audit batch); before that lands, the CLI looks for DPAPI key files instead and
+   cannot verify the live log.
 
 ## Rotation
 

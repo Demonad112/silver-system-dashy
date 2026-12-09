@@ -1,24 +1,24 @@
-# Handoff: B06d-ops-hygiene
+# Handoff: C03-ops-hygiene
 
-- **Batch:** B06d ops hygiene: the remaining two items from the B05/B06b review
-- **PR:** [#26](https://github.com/Demonad112/silver-system-dashy/pull/26)
+- **Batch:** C03 chore: ops hygiene (the remaining two items from the B05/B06b review)
+- **PR:** see `docs/HANDOFF/INDEX.md`
 - **Merged commit:** pending
 - **Date:** 2026-12-09
 
 ## What shipped
-- `Directory.Packages.props`: central package management. All 15 packages are now pinned in one file and no csproj carries a version; no version changed. The CI cache key covers the new file (D120).
-- `docs/runbooks/key-backup-restore.md`: what each `Board/*` key protects, what is lost without it (the sender-hash key fails silently), and PowerShell helpers to back up to a password manager and restore before first start, with fingerprints to check (D121).
-- `docs/runbooks/m365-collector-setup.md`: the client secret is stored with `Set-BoardSecret`, not `cmdkey`, because of the UTF-16 vs UTF-8 mismatch (D122).
+- `Directory.Packages.props`: central package management. All 15 packages are now pinned in one file and no csproj carries a version; no version changed. The CI cache key covers the new file (D124).
+- `docs/runbooks/key-backup-restore.md`: what each `Board/*` key protects, what is lost without it (the sender-hash key fails silently), and PowerShell helpers to back up to a password manager and restore before first start, with fingerprints to check (D125).
+- `docs/runbooks/m365-collector-setup.md`: the client secret is stored with `Set-BoardSecret`, not `cmdkey`, because of the UTF-16 vs UTF-8 mismatch (D126).
 
 ## Public surface for later batches
 - New packages go in `Directory.Packages.props` as a `PackageVersion`; the csproj adds a `PackageReference` with no `Version`.
 - `Set-BoardSecret` / `Get-BoardSecret` in the runbook are the documented way to put values into the secret store by hand.
 
 ## Decisions made
-D120, D121, D122.
+D124, D125, D126.
 
 ## Deviations from plan
-- B14's backup/restore is pulled forward as documentation only. There is no in-app export (D121).
+- B14's backup/restore is pulled forward as documentation only. There is no in-app export (D125).
 
 ## Known gaps / follow-ups
 - The runbook's PowerShell has not been run on Windows (A-006).

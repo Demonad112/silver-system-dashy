@@ -1,5 +1,5 @@
 <Project>
-  <!-- Central package management (D120): every NuGet version lives here; csproj files carry no Version. -->
+  <!-- Central package management (D124): every NuGet version lives here; csproj files carry no Version. -->
   <PropertyGroup>
     <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
   </PropertyGroup>
