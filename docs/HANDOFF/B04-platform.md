@@ -1,7 +1,7 @@
 # Handoff: B04-platform
 
 - **Batch:** B04 Platform: secrets, egress guard, collector runner, host
-- **PR:** see INDEX
+- **PR:** https://github.com/Demonad112/silver-system-dashy/pull/13
 - **Merged commit:** squash of the PR
 - **Date:** 2026-12-09
 
