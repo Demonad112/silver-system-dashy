@@ -1,0 +1,23 @@
+{
+  "value": [
+    {
+      "@odata.etag": "W/\"synthetic\"",
+      "id": "AAMk-test-009",
+      "internetMessageId": "<m009.synthetic@cedar-electric.example>",
+      "subject": "Can you call me about the renewal",
+      "receivedDateTime": "2026-12-01T12:30:00Z",
+      "from": {
+        "emailAddress": {
+          "name": "Pat Cedar",
+          "address": "pat@cedar-electric.example"
+        }
+      },
+      "bodyPreview": "zx-body-canary-09 renewal",
+      "body": {
+        "contentType": "text",
+        "content": "zx-body-canary-09 renewal (returned although not selected)"
+      }
+    }
+  ],
+  "@odata.deltaLink": "https://graph.microsoft.com/v1.0/users/collector%40msp.example/mailFolders/inbox/messages/delta?$deltatoken=synthetic-delta-2"
+}

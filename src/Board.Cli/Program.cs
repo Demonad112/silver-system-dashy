@@ -1,4 +1,5 @@
 using Board.Audit;
+using Board.Collectors.Mail;
 
 namespace Board.Cli;
 
@@ -23,7 +24,17 @@ public static class Program
             return CliRunner.Run(args, Console.Out, Console.Error, Directory.GetCurrentDirectory());
         }
 
-        await Console.Error.WriteLineAsync("usage: board-cli audit verify|anchor ... | rules replay --corpus <dir> [--rules <dir>]").ConfigureAwait(false);
+        if (args.Length > 0 && args[0] == "collect")
+        {
+            return await MailCommands.CollectAsync(args[1..], MailCliEnvironment.Default(), Console.Out, Console.Error, cts.Token).ConfigureAwait(false);
+        }
+
+        if (args.Length > 0 && args[0] == "doctor")
+        {
+            return await MailCommands.DoctorAsync(args[1..], MailCliEnvironment.Default(), Console.Out, Console.Error, cts.Token).ConfigureAwait(false);
+        }
+
+        await Console.Error.WriteLineAsync("usage: board-cli audit verify|anchor ... | rules replay --corpus <dir> [--rules <dir>] | collect --source mail --dry-run | doctor mail [--online]").ConfigureAwait(false);
         return 2;
     }
 }

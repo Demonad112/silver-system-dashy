@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="YamlDotNet" Version="18.1.1" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Board.Core\Board.Core.csproj" />
+    <ProjectReference Include="..\Board.Config\Board.Config.csproj" />
+    <ProjectReference Include="..\Board.Platform\Board.Platform.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="Board.Collectors.Mail.Tests" />
+  </ItemGroup>
+</Project>

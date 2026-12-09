@@ -1,0 +1,1 @@
+Not an .eml file; the collector ignores it.

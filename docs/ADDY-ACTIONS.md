@@ -15,3 +15,6 @@ The API proxy refused repo-settings and branch-protection writes (HTTP 403). In 
 2. Settings > Branches (or Rules) > add rule for `main`: require status check `ci`, require linear history, block force pushes and deletions, no required reviews.
 3. Confirm default branch is `main` (it is).
 Until then the coordinator squash-merges with `gh api` after `ci` is green.
+
+## A-004: Connect the collector mailbox (B05, 2026-12-09)
+Follow `docs/runbooks/m365-collector-setup.md`: shared mailbox + Bcc transport rule, app registration with a 6-month secret, RBAC for Applications scope (no tenant-wide Mail.Read consent), secret into Credential Manager, `config/mail.yaml`, `m365-graph` enabled in your `network.yaml`, then `board-cli doctor mail --online` and `board-cli collect --source mail --dry-run`. Non-blocking: until then mail is off (or use `mode: eml`).

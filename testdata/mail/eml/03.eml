@@ -1,0 +1,14 @@
+Received: from relay.synthetic.example (relay.synthetic.example [192.0.2.10])
+ by collector.synthetic.example with SMTP;
+ Tue, 01 Dec 2026 09:30:45 +0000
+From: =?UTF-8?B?UGF0IEFsZGVy?= <Owner.Alder@freemail.example>
+To: collector@msp.example
+Subject: =?ISO-8859-1?Q?Payroll_r=E9run?=
+ =?ISO-8859-1?Q?_needed_today?=
+Date: 1 Dec 2026 09:30:40 GMT
+Message-ID: <m003.synthetic@freemail.example>
+MIME-Version: 1.0
+Content-Type: text/plain; charset=utf-8
+
+zx-body-canary-03 please call me
+Subject: zx-body-canary-fake-header

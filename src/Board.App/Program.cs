@@ -1,5 +1,6 @@
 using System.Reflection;
 using Board.Audit;
+using Board.Collectors.Mail;
 using Board.Core;
 using Board.Platform.Collectors;
 using Board.Platform.Hosting;
@@ -63,6 +64,7 @@ public static class Program
         using var runtime = await BoardRuntime.OpenAsync(paths, secrets, TimeProvider.System, ct).ConfigureAwait(false);
         var services = new ServiceCollection();
         services.AddBoardPlatform(runtime);
+        services.AddBoardMail(runtime);
         await using var provider = services.BuildServiceProvider();
 
         foreach (var issue in runtime.ClientConfig.Issues)

@@ -1,0 +1,13 @@
+Received: from relay.synthetic.example (relay.synthetic.example [192.0.2.10])
+ by collector.synthetic.example with SMTP;
+ Thu, 01 Oct 2026 10:00:00 +0000
+From: dana@alder-roofing.example
+To: collector@msp.example
+Subject: Old thread from October
+Date: Thu, 1 Oct 2026 10:00:00 +0000
+Message-ID: <m007.synthetic@alder-roofing.example>
+MIME-Version: 1.0
+Content-Type: text/plain; charset=utf-8
+
+zx-body-canary-07 old
+Subject: zx-body-canary-fake-header

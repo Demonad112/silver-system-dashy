@@ -1,0 +1,7 @@
+# Synthetic fixture config: .eml mode over testdata/mail/eml.
+version: 1
+mode: eml
+interval_minutes: 5
+initial_window_days: 30
+eml:
+  folder: ../eml

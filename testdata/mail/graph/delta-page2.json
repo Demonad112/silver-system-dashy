@@ -1,0 +1,65 @@
+{
+  "value": [
+    {
+      "@odata.etag": "W/\"synthetic\"",
+      "id": "AAMk-test-004",
+      "internetMessageId": "<m004.synthetic@vendor-news.example>",
+      "subject": "Monthly digest: 20% off",
+      "receivedDateTime": "2026-11-30T15:00:00Z",
+      "from": {
+        "emailAddress": {
+          "name": "Vendor News",
+          "address": "news@vendor-news.example"
+        }
+      },
+      "bodyPreview": "zx-body-canary-04 unsubscribe here",
+      "body": {
+        "contentType": "text",
+        "content": "zx-body-canary-04 unsubscribe here (returned although not selected)"
+      }
+    },
+    {
+      "@odata.etag": "W/\"synthetic\"",
+      "id": "AAMk-test-005",
+      "internetMessageId": "<m005.synthetic@shared-office.example>",
+      "subject": "Question about the wifi",
+      "receivedDateTime": "2026-11-30T16:20:00Z",
+      "from": {
+        "emailAddress": {
+          "name": "Front Desk",
+          "address": "front@shared-office.example"
+        }
+      },
+      "bodyPreview": "zx-body-canary-05 which network",
+      "body": {
+        "contentType": "text",
+        "content": "zx-body-canary-05 which network (returned although not selected)"
+      }
+    },
+    {
+      "@odata.etag": "W/\"synthetic\"",
+      "id": "AAMk-test-006",
+      "internetMessageId": "<m006.synthetic@mail.cedar-group.example>",
+      "subject": "Café laptop issue",
+      "receivedDateTime": "2026-12-01T11:05:00Z",
+      "from": {
+        "emailAddress": {
+          "name": "IT",
+          "address": "it@mail.cedar-group.example"
+        }
+      },
+      "bodyPreview": "zx-body-canary-06 the new hire laptop",
+      "body": {
+        "contentType": "text",
+        "content": "zx-body-canary-06 the new hire laptop (returned although not selected)"
+      }
+    },
+    {
+      "id": "AAMk-test-gone",
+      "@removed": {
+        "reason": "deleted"
+      }
+    }
+  ],
+  "@odata.deltaLink": "https://graph.microsoft.com/v1.0/users/collector%40msp.example/mailFolders/inbox/messages/delta?$deltatoken=synthetic-delta-1"
+}

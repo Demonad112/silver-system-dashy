@@ -7,3 +7,4 @@
 | B03 | classifier | MERGED | [#11](https://github.com/Demonad112/silver-system-dashy/pull/11) | [B03-classifier.md](B03-classifier.md) |
 | B02 | audit-log | MERGED | [#12](https://github.com/Demonad112/silver-system-dashy/pull/12) | [B02-audit-log.md](B02-audit-log.md) |
 | B04 | platform | MERGED | [#13](https://github.com/Demonad112/silver-system-dashy/pull/13) | [B04-platform.md](B04-platform.md) |
+| B05 | mail | MERGED | [#PRNUM](https://github.com/Demonad112/silver-system-dashy/pull/PRNUM) | [B05-mail.md](B05-mail.md) |

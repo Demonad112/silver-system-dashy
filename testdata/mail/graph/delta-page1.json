@@ -1,0 +1,60 @@
+{
+  "@odata.context": "https://graph.microsoft.com/v1.0/$metadata#Collection(message)",
+  "value": [
+    {
+      "@odata.etag": "W/\"synthetic\"",
+      "id": "AAMk-test-001",
+      "internetMessageId": "<m001.synthetic@alder-roofing.example>",
+      "subject": "Server down - nobody can log in",
+      "receivedDateTime": "2026-12-01T07:58:12Z",
+      "from": {
+        "emailAddress": {
+          "name": "Dana Alder",
+          "address": "dana@alder-roofing.example"
+        }
+      },
+      "bodyPreview": "zx-body-canary-01 the server room is beeping",
+      "body": {
+        "contentType": "text",
+        "content": "zx-body-canary-01 the server room is beeping (returned although not selected)"
+      }
+    },
+    {
+      "@odata.etag": "W/\"synthetic\"",
+      "id": "AAMk-test-002",
+      "internetMessageId": "<m002.synthetic@mx.birch-plumbing.example>",
+      "subject": "Printer not working – urgent",
+      "receivedDateTime": "2026-12-01T08:10:00Z",
+      "from": {
+        "emailAddress": {
+          "name": "Ops Desk",
+          "address": "ops@mx.birch-plumbing.example"
+        }
+      },
+      "bodyPreview": "zx-body-canary-02 jammed again",
+      "body": {
+        "contentType": "text",
+        "content": "zx-body-canary-02 jammed again (returned although not selected)"
+      }
+    },
+    {
+      "@odata.etag": "W/\"synthetic\"",
+      "id": "AAMk-test-003",
+      "internetMessageId": "<m003.synthetic@freemail.example>",
+      "subject": "Payroll rérun needed today",
+      "receivedDateTime": "2026-12-01T09:30:45Z",
+      "from": {
+        "emailAddress": {
+          "name": "Pat Alder",
+          "address": "Owner.Alder@freemail.example"
+        }
+      },
+      "bodyPreview": "zx-body-canary-03 please call me",
+      "body": {
+        "contentType": "text",
+        "content": "zx-body-canary-03 please call me (returned although not selected)"
+      }
+    }
+  ],
+  "@odata.nextLink": "https://graph.microsoft.com/v1.0/users/collector%40msp.example/mailFolders/inbox/messages/delta?$skiptoken=synthetic-page-2"
+}

@@ -1,0 +1,13 @@
+Received: from relay.synthetic.example (relay.synthetic.example [192.0.2.10])
+ by collector.synthetic.example with SMTP;
+ Tue, 01 Dec 2026 07:58:12 +0000
+From: Dana Alder <dana@alder-roofing.example>
+To: collector@msp.example
+Subject: Server down - nobody can log in
+Date: Tue, 1 Dec 2026 00:58:01 -0700
+Message-ID: <m001.synthetic@alder-roofing.example>
+MIME-Version: 1.0
+Content-Type: text/plain; charset=utf-8
+
+zx-body-canary-01 the server room is beeping
+Subject: zx-body-canary-fake-header
