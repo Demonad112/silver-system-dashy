@@ -4,7 +4,21 @@ updates:
     directory: "/"
     schedule:
       interval: weekly
+    groups:
+      # One PR per week for the test toolchain, so all test projects move together.
+      test-tooling:
+        patterns:
+          - "xunit*"
+          - "Microsoft.NET.Test.Sdk"
+          - "coverlet.*"
+          - "Verify.*"
+          - "Microsoft.Playwright"
+          - "Deque.AxeCore.*"
   - package-ecosystem: github-actions
     directory: "/"
     schedule:
       interval: weekly
+    groups:
+      actions:
+        patterns:
+          - "*"
