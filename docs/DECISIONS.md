@@ -135,6 +135,14 @@ IDs D100-D119 are reserved for B05 so parallel B06/B07 additions never collide.
 | D115 | 2026-12-09 | C01 | Chore work ran on the session branch `claude/practical-cannon-8ocion` instead of `batch/BNN-slug` | The cloud session can push only to its assigned branch | Next batch thread with a free branch choice |
 | D116 | 2026-12-09 | C01 | Dependabot PR #22 (System.Management 10 -> 11.0.1) is left open for Addy, not merged | 11.x is the .NET 11 package train; the app targets .NET 10 LTS (D1). Recommend a dependabot `ignore` for semver-major on runtime-aligned packages | Moving the app to .NET 11 |
 
+## C02 decisions (chore: Dependabot triage)
+
+| ID | Date | Batch | Choice | Reason | Revisit when |
+|---|---|---|---|---|---|
+| D117 | 2026-12-09 | C02 | `.github/dependabot.yml` ignores semver-major updates for runtime-aligned packages (`System.*`, `Microsoft.Extensions.*`, `Microsoft.AspNetCore.*`, `Microsoft.Data.Sqlite*`). Dependabot PR #22 (System.Management 11.0.1) closed with that reason (supersedes D116's "hold") | Those majors track the .NET release train; the app targets .NET 10 LTS (D1). Minor/patch (servicing) updates still arrive | Moving the app to .NET 11 or later: drop the `ignore` block in the same PR |
+| D118 | 2026-12-09 | C02 | NuGet groups: `test-tooling` (xunit*, Microsoft.NET.Test.Sdk, coverlet*, FsCheck*, Verify*, Microsoft.Playwright*, Deque.AxeCore*, any update type) listed first, then `minor-and-patch` (`*`, minor+patch only). Majors of non-runtime packages (e.g. YamlDotNet, SQLitePCLRaw) still open one PR each. Actions stay in one `actions` group | Dependabot assigns a dependency to the first matching group; majors deserve their own review | `Directory.Packages.props` lands (central versions) |
+| D119 | 2026-12-09 | C02 | Decision numbering after B05's reserved D100-D119 block: chores and batches started after C02 take the next free ID in order (B06d from D120, B07 from D130, B08 from D140), each batch in its own section | C01/C02 already used the tail of the B05 block; per-batch blocks of 10 avoid collisions between the two lanes | Never |
+
 ## B06d decisions (state and audit batch)
 
 | ID | Date | Batch | Choice | Reason | Revisit when |
