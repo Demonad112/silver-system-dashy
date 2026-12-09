@@ -22,6 +22,17 @@ public sealed record GraphRetryOptions
 
     /// <summary>A Retry-After longer than this is not waited out in-run; the collector host reschedules instead.</summary>
     public TimeSpan MaxInRunDelay { get; init; } = TimeSpan.FromSeconds(30);
+
+    /// <summary>
+    /// For a request the owner is waiting on (body view): one quick retry at most, and any 429 asking for more than
+    /// 2 s fails at once, so a throttled mailbox cannot hang the UI on the collector's ~14 s retry budget.
+    /// </summary>
+    public static GraphRetryOptions Interactive { get; } = new()
+    {
+        MaxAttempts = 2,
+        BaseDelay = TimeSpan.FromMilliseconds(500),
+        MaxInRunDelay = TimeSpan.FromSeconds(2),
+    };
 }
 
 /// <summary>Graph returned a non-retryable error. Carries the status and Graph error code only, never the response body.</summary>
@@ -94,9 +105,14 @@ public sealed class GraphTransport
     public int TokenRequests { get; private set; }
 
     /// <summary>GET a Graph URL and parse the JSON body. <paramref name="prefer"/> values go in the Prefer header.</summary>
-    public async Task<JsonDocument> GetJsonAsync(Uri uri, IReadOnlyList<string> prefer, CancellationToken ct)
+    public Task<JsonDocument> GetJsonAsync(Uri uri, IReadOnlyList<string> prefer, CancellationToken ct) =>
+        GetJsonAsync(uri, prefer, _retry, ct);
+
+    /// <summary>As above with a per-call retry policy (e.g. <see cref="GraphRetryOptions.Interactive"/>), token request included.</summary>
+    public async Task<JsonDocument> GetJsonAsync(Uri uri, IReadOnlyList<string> prefer, GraphRetryOptions retry, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(uri);
+        ArgumentNullException.ThrowIfNull(retry);
         if (!uri.AbsoluteUri.StartsWith(GraphRoot, StringComparison.Ordinal))
         {
             throw new InvalidDataException("Refusing to follow a link outside https://graph.microsoft.com/.");
@@ -105,7 +121,7 @@ public sealed class GraphTransport
         var refreshed = false;
         while (true)
         {
-            var token = await GetTokenAsync(ct).ConfigureAwait(false);
+            var token = await GetTokenAsync(retry, ct).ConfigureAwait(false);
             using var response = await SendWithRetryAsync(
                 () =>
                 {
@@ -119,6 +135,7 @@ public sealed class GraphTransport
 
                     return req;
                 },
+                retry,
                 ct).ConfigureAwait(false);
 
             if (response.StatusCode == HttpStatusCode.Unauthorized && !refreshed)
@@ -149,7 +166,7 @@ public sealed class GraphTransport
     /// <summary>Drops the cached token (session lock, tests).</summary>
     public void ClearToken() => _token = null;
 
-    private async Task<string> GetTokenAsync(CancellationToken ct)
+    private async Task<string> GetTokenAsync(GraphRetryOptions retry, CancellationToken ct)
     {
         await _tokenGate.WaitAsync(ct).ConfigureAwait(false);
         try
@@ -174,6 +191,7 @@ public sealed class GraphTransport
                         ["grant_type"] = "client_credentials",
                     }),
                 },
+                retry,
                 ct).ConfigureAwait(false);
             if (!response.IsSuccessStatusCode)
             {
@@ -199,7 +217,7 @@ public sealed class GraphTransport
         }
     }
 
-    private async Task<HttpResponseMessage> SendWithRetryAsync(Func<HttpRequestMessage> build, CancellationToken ct)
+    private async Task<HttpResponseMessage> SendWithRetryAsync(Func<HttpRequestMessage> build, GraphRetryOptions retry, CancellationToken ct)
     {
         for (var attempt = 1; ; attempt++)
         {
@@ -214,7 +232,7 @@ public sealed class GraphTransport
 
             var retryAfter = RetryAfter(response);
             response.Dispose();
-            if (retryAfter is { } ra && ra > _retry.MaxInRunDelay)
+            if (retryAfter is { } ra && ra > retry.MaxInRunDelay)
             {
                 if (status == 429)
                 {
@@ -224,7 +242,7 @@ public sealed class GraphTransport
                 throw new GraphUnavailableException((HttpStatusCode)status);
             }
 
-            if (attempt >= _retry.MaxAttempts)
+            if (attempt >= retry.MaxAttempts)
             {
                 if (status == 429)
                 {
@@ -234,7 +252,7 @@ public sealed class GraphTransport
                 throw new GraphUnavailableException((HttpStatusCode)status);
             }
 
-            var wait = retryAfter ?? TimeSpan.FromTicks(_retry.BaseDelay.Ticks * (1L << Math.Min(attempt - 1, 10)));
+            var wait = retryAfter ?? TimeSpan.FromTicks(retry.BaseDelay.Ticks * (1L << Math.Min(attempt - 1, 10)));
             await _delay(wait, ct).ConfigureAwait(false);
         }
     }
